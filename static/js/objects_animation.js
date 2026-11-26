@@ -892,13 +892,15 @@ function draw_energy_graph(){
       var W = cv.width, H = cv.height
       ctx.clearRect(0, 0, W, H)
       var n = energy_hist.tot.length
-      if (n < 2){ return }
+      var ghosts = (typeof exp_visible_runs === 'function') ? exp_visible_runs().filter(function(r){ return r.energy && r.energy.tot.length > 1 }) : []
+      if (n < 2 && !ghosts.length){ return }
       var ML = 48, MT = 6, MB = 6                             // margins (left = axis labels)
       var plotW = W - ML, plotH = H - MT - MB
       //--- automatic vertical scale over the 3 curves
       var lo = Infinity, hi = -Infinity
       function scan(a){ for (var k=0;k<a.length;k++){ if (a[k]<lo) lo=a[k]; if (a[k]>hi) hi=a[k] } }
       scan(energy_hist.tot); scan(energy_hist.kin); scan(energy_hist.pot)
+      for (var g=0; g<ghosts.length; g++){ scan(ghosts[g].energy.tot); scan(ghosts[g].energy.kin); scan(ghosts[g].energy.pot) }
       if (lo === hi){ hi = lo + 1; lo = lo - 1 }
       var pad = (hi - lo) * 0.1; lo -= pad; hi += pad
       function X(i){ return ML + i / (ENERGY_HIST_MAX - 1) * plotW }
@@ -924,6 +926,11 @@ function draw_energy_graph(){
             ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.5
             for (var i=0;i<a.length;i++){ var x = X(i), y = Y(a[i]); if (i === 0){ ctx.moveTo(x, y) } else { ctx.lineTo(x, y) } }
             ctx.stroke()
+      }
+      for (var g=0; g<ghosts.length; g++){                    // the Experiment tab's kept runs, faded, under the live ones
+            line(ghosts[g].energy.pot, 'rgba(30,136,229,0.3)')
+            line(ghosts[g].energy.kin, 'rgba(229,57,53,0.3)')
+            line(ghosts[g].energy.tot, 'rgba(0,0,0,0.3)')
       }
       line(energy_hist.pot, '#1e88e5')   // potential (blue)
       line(energy_hist.kin, '#e53935')   // kinetic (red)
@@ -1077,6 +1084,8 @@ function draw_velocity_hist(){
       //--- max speed -> default upper bound
       var vmax = 0
       for (var k=0;k<n;k++){ if (speeds[k] > vmax) vmax = speeds[k] }
+      var exp_r = (typeof exp_range === 'function') ? exp_range('v', velo_color_filter) : null   // kept runs of the Experiment tab
+      if (exp_r && exp_r.hi > vmax){ vmax = exp_r.hi }
       if (vmax <= 0){ vmax = 1 }
       //--- displayed observation window (triangles) or auto range
       var vlo = velo_win ? velo_win.vlo : 0, vhi = velo_win ? velo_win.vhi : vmax
@@ -1091,6 +1100,8 @@ function draw_velocity_hist(){
       }
       var cmax = 0
       for (var b=0;b<VELO_HIST_BINS;b++){ if (bins[b] > cmax) cmax = bins[b] }
+      var exp_series = (typeof exp_hist_series === 'function') ? exp_hist_series('v', velo_color_filter, VELO_HIST_BINS, vlo, vhi) : []
+      for (var r=0;r<exp_series.length;r++){ for (var b=0;b<VELO_HIST_BINS;b++){ if (exp_series[r][b] > cmax) cmax = exp_series[r][b] } }
       if (cmax <= 0){ cmax = 1 }
       //--- displayed count window (vertical triangles) or auto 0 -> cmax
       var clo = velo_cwin ? velo_cwin.clo : 0, chi = velo_cwin ? velo_cwin.chi : cmax
@@ -1121,6 +1132,14 @@ function draw_velocity_hist(){
             if (h <= 0){ continue }                            // bin below the floor -> nothing to draw
             if (h > plotH){ h = plotH }                        // above the ceiling -> clipped at the top
             ctx.fillRect(ML + b * bw + 1, MT + plotH - h, bw - 2, h)
+      }
+      //--- the Experiment tab's runs: one outline each, over the live bars, and their mean
+      if (exp_series.length){
+            exp_draw_runs(ctx, exp_series, function(b, count, side){
+                  var h = Math.max(0, Math.min(plotH, (count - clo) / (chi - clo) * plotH))
+                  return [ML + (b + side) * bw, MT + plotH - h]
+            })
+            exp_legend(ctx, W - 4, 15, exp_series.length)
       }
       //--- X axis: bounds of the shown window
       ctx.fillStyle = '#666'; ctx.textBaseline = 'top'
@@ -1534,6 +1553,9 @@ function draw_altitude_hist(){
       //--- data range
       var zmin = Infinity, zmax = -Infinity
       for (var k=0;k<n;k++){ if (zs[k]<zmin) zmin=zs[k]; if (zs[k]>zmax) zmax=zs[k] }
+      var exp_r = (typeof exp_range === 'function') ? exp_range('z', alt_color_filter) : null   // kept runs of the Experiment tab
+      if (exp_r && exp_r.lo < zmin){ zmin = exp_r.lo }
+      if (exp_r && exp_r.hi > zmax){ zmax = exp_r.hi }
       if (zmin === zmax){ zmax = zmin + 1; zmin = zmin - 1 }
       //--- displayed observation window (triangles) or auto data range
       var zlo = alt_win ? alt_win.zlo : zmin, zhi = alt_win ? alt_win.zhi : zmax
@@ -1549,6 +1571,8 @@ function draw_altitude_hist(){
       }
       var cmax = 0
       for (var b=0;b<NB;b++){ if (bins[b] > cmax) cmax = bins[b] }
+      var exp_series = (typeof exp_hist_series === 'function') ? exp_hist_series('z', alt_color_filter, NB, zlo, zhi) : []
+      for (var r=0;r<exp_series.length;r++){ for (var b=0;b<NB;b++){ if (exp_series[r][b] > cmax) cmax = exp_series[r][b] } }
       if (cmax <= 0){ cmax = 1 }
       //--- geometry: altitude on Y (top = zhi), count on X (horizontal bars)
       var ML = 56, MT = 6, MB = 30, MR = 6
@@ -1574,6 +1598,13 @@ function draw_altitude_hist(){
             var w = bins[b] / cmax * plotW
             var y = MT + plotH - (b + 1) * bh                  // b increasing -> upward
             ctx.fillRect(ML, y + Math.min(1, bh/4), w, Math.max(1, bh - Math.min(2, bh/2)))
+      }
+      //--- the Experiment tab's runs: one outline each, over the live bars, and their mean
+      if (exp_series.length){
+            exp_draw_runs(ctx, exp_series, function(b, count, side){
+                  return [ML + count / cmax * plotW, MT + plotH - (b + side) * bh]
+            })
+            exp_legend(ctx, W - 4, 15, exp_series.length)
       }
       //--- Python fit curve (overlay N(z), in red)
       if (altitude_fit && altitude_fit.z && altitude_fit.z.length > 1){
@@ -1707,7 +1738,7 @@ var TRAJ_DRAW_MAX = 2000                                    // max points plotte
 var traj_t = []                                             // sim_time (u.a.) of each recorded sample — ONE global array: every
                                                             // curve is sampled on the same frames, and the plots already use the
                                                             // sample index as their x coordinate. Lets index -> time (cf. traj_time_at)
-function traj_color(obj){ return obj_hex(obj) }             // ACTUAL color of the ball (currentHex = tint outside highlight)
+function traj_color(obj){ return obj._ghost || obj_hex(obj) }   // a kept run of the Experiment tab: its faded colour             // ACTUAL color of the ball (currentHex = tint outside highlight)
 
 function tracked_objects(){                                 // objects whose trajectory is currently DISPLAYED (checked)
       var a = []
@@ -1992,10 +2023,13 @@ function traj_time_at(k, n){
       trimmed by TRAJ_MAX — is shorter), so index k of the curve is index k+(len-n) of traj_t.
       */
 
-      var len = traj_t.length; if (!len){ return 0 }
+      var tt = traj_t
+      var g = (typeof exp_longest_t === 'function') ? exp_longest_t() : null   // a kept run longer than this one
+      if (g && g.length > tt.length){ tt = g }
+      var len = tt.length; if (!len){ return 0 }
       var i = Math.round(k) + (len - n)
       if (i < 0){ i = 0 } if (i > len-1){ i = len-1 }
-      return traj_t[i]
+      return tt[i]
 }
 
 function traj_sec(ua){ return ua / UA_PER_SEC }             // u.a. -> seconds (1 u.a. = 100 ms)
@@ -2484,6 +2518,7 @@ function draw_trajectories(){
       refresh_traj_color_filters()                              // checkboxes: colors to track
       update_traj_time()
       var t = tracked_objects()
+      if (typeof exp_traj_ghosts === 'function'){ t = exp_traj_ghosts().concat(t) }   // the Experiment tab's kept runs, drawn first (under)
 
       //---- window 1: trajectories (x-y projection, isotropic scale if no zoom) ----
       var cv = document.getElementById('traj_canvas')
@@ -2555,7 +2590,7 @@ function draw_trajectories(){
                               stroke_traj_curve(cz, XY, HD, col)
                         }
                         //--- ⟨z⟩ mean since the reset: dashed with the curve, solid if displayed alone
-                        if (tr.zcount > 0){
+                        if (tr.zcount > 0 && !t[i]._ghost){                 // a kept run: its curve only
                               var zmean=tr.zsum/tr.zcount, yzmean=ZY(zmean)
                               traj_z_means.push({ y:yzmean, value:zmean, mass:t[i].mass, radius:t[i].radius, color:col })   // for the hover tooltip
                               cz.strokeStyle=col; cz.lineWidth=1.5
@@ -2634,7 +2669,7 @@ function draw_trajectories(){
                         stroke_traj_curve(c3, XY, HD, colv)
                         //--- ⟨|v|⟩ mean since the reset: NO visible line on v(t) (per request),
                         //    but keep an invisible hover target at the mean level for the tooltip
-                        if (tr.vcount > 0){
+                        if (tr.vcount > 0 && !t[i]._ghost){
                               var vmean=tr.vsum/tr.vcount
                               traj_v_means.push({ y:VY(vmean), value:vmean, mass:t[i].mass, radius:t[i].radius, color:colv })
                         }
@@ -3131,6 +3166,7 @@ function animate_physics(){
             sim_time += delta                                      // simulation time (u.a.): it's the physics step that we accumulate,
             prevTime = time;                                       // so it freezes on pause — consistent with z(t) and the MSD
             if (typeof mon_chrono_tick === 'function'){ mon_chrono_tick() }   // observation chrono: auto-save + pause at the target time
+            if (typeof experiment_tick === 'function'){ experiment_tick() }   // Experiment tab: end of a run -> keep it, start the next one
             _prev_anim_ok = true
         }
         else{

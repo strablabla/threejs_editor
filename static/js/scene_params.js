@@ -138,6 +138,9 @@ flatten_z_level = 0         // Initial speeds: altitude of the plane « flatten 
 traj_colors_open = true     // trajectories: expandable list of colors to track — expanded or collapsed
 traj_modes_open = true      // trajectories: expandable list of plots (x-y / z(t) / MSD / |v|(t)) — idem
 sim_time = 0                // elapsed simulation time (a.u.) since the last trajectories reset; freezes on pause
+exp_duration = null         // Experiment tab: duration of one run (sim time, a.u.; 1 s = 10 a.u.), null = not set
+exp_repeats = 5             // Experiment tab: number of runs
+exp_overlay = true          // Experiment tab: keep each run's curves, the next one drawn over them
 
 //---------------------- Settings that travel with the scene
 
@@ -198,7 +201,9 @@ PERSISTED_DYNAMICS = [
       'z_means_only', 'traj_color_sort', 'traj_colors_open', 'traj_modes_open',
       'alt_color_filter', 'velo_color_filter',
       // Initial speeds tab
-      'speed_color_filter', 'flatten_z_level'
+      'speed_color_filter', 'flatten_z_level',
+      // Experiment tab
+      'exp_duration', 'exp_repeats', 'exp_overlay'
 ]
 
 //---------------------- Movement in a vertical plane (double-click on an object)

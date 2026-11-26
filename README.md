@@ -145,7 +145,7 @@ its icon** (with an arrow and a shadow), **one at a time**, and closes via its
 | 🎬 | **Scene** | name / save / load / clear scenes, export / import experiments (`.zip`) |
 | 📦 | **Object** | creation-tool picker + default parameters |
 | 🔧 | **Tools** | distance, group properties, area stats |
-| ⚙️ | **Parameters** | live physics control — tabs **Interactions / Initial speeds / Monitoring** |
+| ⚙️ | **Parameters** | live physics control — tabs **Interactions / Initial speeds / Monitoring / Experiment** |
 | ↻ | **Reload** | reloads the current scene (without going through the Scene panel) |
 | 💾 | **Save** | saves the current scene **under its own name**, without opening any panel and without asking — the counterpart of the reload arrow. A scene with **no name yet** falls back to *Save as* (asks for one). Green **“saved”** confirmation |
 | 📝 | **Report** | opens the scene's report |
@@ -578,6 +578,31 @@ log, sin, cos, tan, tanh, pow, abs, pi, e, erf…`.
 
 ---
 
+## Experiment: repeated runs, overlaid
+
+Parameters panel, **Experiment** tab: the **duration of a run** (`h:m:s`, `m:s` or seconds,
+simulated time as the windows' chrono: `1 s = 10 a.u.`) and the **number of runs**, both saved
+with the scene. **▶ Start**:
+
+- keeps the scene **as it is at that moment**; each run starts again from it and lasts the
+  duration. With **Random** checked in *Initial speeds*, the speeds are **drawn again** for each
+  run (otherwise every run would be the same, the physics being deterministic);
+- at the end of each run, the **speeds** and **altitudes** of the moving objects are kept (with
+  their colours, so the histograms' colour selects still apply), with the curves of the
+  trajectories and energy windows, and the next run starts at once;
+- **overlay the runs** *(option, checked by default, saved with the scene)*: the curves of each
+  run **stay** in the Monitoring windows and the next run is drawn **over** them. The
+  **trajectories** (x-y, z(t), MSD, |v|(t)) and the **energy** graph keep each run's curves,
+  faded in their own colour, under the live ones (each run starting again at the left edge);
+  the **velocity** and **altitude histograms** draw one outline and one colour per run, and their
+  **mean** in thick black. The axes cover all the runs. Unchecked, each run starts on blank
+  graphs (the runs are still kept: checking it again shows them).
+
+**■ Stop** ends it early (the finished runs are kept); **clear runs** forgets them. The kept runs
+belong to their scene: another scene loaded shows its own data alone. The windows' own
+observation chronos are put aside while an experiment runs, and given back after.
+Code: `static/js/experiment.js`.
+
 ## Observation chrono & saved figures
 
 Each monitoring window (**Trajectories, Altitude, Velocities, Energy**) has, under its
@@ -896,6 +921,7 @@ animate()                              render loop (requestAnimationFrame)
 | `static/js/init_scene.js` | Scene build, save/load (`get_scene_data`, `load_scene`) |
 | `static/js/objects_animation.js` | Physics engine: **Velocity Verlet**, Newtonian gravity, springs, collisions, **energies + graph** |
 | `static/js/scene_params.js` | Global parameters (physics constants, flags) |
+| `static/js/experiment.js` | Experiment tab: repeated runs, kept and overlaid on the velocity / altitude histograms |
 | `static/js/basic_objects.js`, `objects_from_basic.js`, `make_objects.js` | 3D object factories |
 | `static/js/*_interact.js` | Mouse/keyboard interactions (selection, magnetism, tracks, groups, views…) |
 | `static/js/box_interact.js` | Boxes: wall grouping (`box_id`), adding balls, lid, height |

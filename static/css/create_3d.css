@@ -458,6 +458,8 @@ Panel scene
 	border-bottom: 2px solid #fff;
 }
 .dyn_tab { padding-top: 6px; }
+/* Parameters panel: four tabs in the panel's width (Experiment would run past its edge) */
+.panel_interaction .dyn_tab_btn { padding: 6px 9px; letter-spacing: 0.04em; }
 
 /* Sous-onglets (Basic settings / Optimisation) : plus discrets que les onglets principaux */
 .dyn_subtabs {

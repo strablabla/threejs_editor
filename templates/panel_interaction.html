@@ -11,6 +11,7 @@
             <button type="button" class="dyn_tab_btn active" data-tab="tab_interactions">Interactions</button>
             <button type="button" class="dyn_tab_btn" data-tab="tab_speeds">Initial speeds</button>
             <button type="button" class="dyn_tab_btn" data-tab="tab_monitoring">Monitoring</button>
+            <button type="button" class="dyn_tab_btn" data-tab="tab_experiment">Experiment</button>
           </div>
 
           <!-- ===== Page: Interactions ===== -->
@@ -164,6 +165,43 @@
             <div class="help">
               <label><input type="checkbox" id="chk_altitude_hist"> altitude histogram</label>
             </div><br>
+
+          </div>
+
+          <!-- ===== Page: Experiment (static/js/experiment.js) ===== -->
+          <div id="tab_experiment" class="dyn_tab" style="display:none">
+
+            <div class="help"> <span> Duration of a run: </span>
+              <input type="text" id="exp_duration_input" placeholder="h:m:s" style="width:80px; text-align:center; font-family:inherit"
+                     title="simulated time of one run, as h:m:s, m:s or seconds (1 s = 10 a.u., as the windows' chrono)">
+            </div><br>
+
+            <div class="help"> <span> Number of runs: </span>
+              <input type="number" id="exp_repeats_input" min="1" max="500" step="1" style="width:70px; font-family:inherit">
+            </div><br>
+
+            <div class="help">
+              <label title="keep the curves of each run: the next run is drawn over the previous ones (unchecked: each run starts on blank graphs)">
+                <input type="checkbox" id="chk_exp_overlay"> overlay the runs (keep each run's curves)</label>
+            </div><br>
+
+            <div class="help">
+              <button type="button" id="exp_start" style="font-family:inherit; cursor:pointer; padding:3px 12px">▶ Start</button>
+              &nbsp;
+              <button type="button" id="exp_clear" style="font-family:inherit; cursor:pointer; padding:3px 10px"
+                      title="forget the kept runs (the histograms show the live data alone again)">clear runs</button>
+            </div><br>
+
+            <div class="help"> <span id="exp_status" style="color:#555"></span> </div><br>
+
+            <div class="help" style="color:#888; font-size:0.85em; line-height:1.35">
+              Each run starts again from the scene as it is when Start is clicked, and lasts the
+              duration. With <b>Random</b> checked in <i>Initial speeds</i>, the speeds are drawn again
+              for each run; otherwise all runs are the same. With <b>overlay the runs</b>, the curves of
+              each run stay in the Monitoring windows and the next run is drawn over them: trajectories,
+              z(t), MSD, |v|(t) and energy faded in their colour, the <b>velocity</b> and <b>altitude
+              histograms</b> one outline per run and their mean in black.
+            </div>
 
           </div>
 
@@ -326,6 +364,7 @@
         try { refresh_dynamics_panel_body() } finally { _mon_restoring = false }
     }
     function refresh_dynamics_panel_body(){
+        refresh_experiment_fields()
         $('#chk_gravity').prop('checked', gravity_ok)
         $('#chk_springs').prop('checked', springs_ok)
         $('#chk_attract').prop('checked', one_over_r2)
@@ -423,6 +462,50 @@
         }
         save_monitoring_prefs()
     })
+
+    // --- Experiment tab (static/js/experiment.js) ---
+    function refresh_experiment_fields(){
+        $('#exp_duration_input').val(exp_duration > 0 ? mon_fmt_hms(exp_duration) : '')
+        $('#exp_repeats_input').val(exp_repeats)
+        $('#chk_exp_overlay').prop('checked', exp_overlay)
+        if (typeof exp_update_status === 'function'){ exp_update_status() }
+    }
+    refresh_experiment_fields()
+    $('#exp_duration_input, #exp_repeats_input').on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){
+        e.stopPropagation()                                    // typed digits are not scene shortcuts
+        if (e.type === 'keydown' && e.keyCode === 13){ this.blur() }
+    })
+    $('#exp_duration_input').on('change', function(){
+        var v = mon_parse_hms(this.value)
+        exp_duration = (v != null && v > 0) ? v : null
+        this.value = exp_duration ? mon_fmt_hms(exp_duration) : ''
+    })
+    $('#exp_repeats_input').on('change', function(){
+        var n = Math.round(parseFloat(this.value))
+        exp_repeats = (n >= 1) ? Math.min(n, 500) : 1
+        this.value = exp_repeats
+    })
+    $('#exp_start').on('click', function(){
+        this.blur()
+        if (exp_state){ experiment_stop('stopped'); return }
+        $('#exp_duration_input, #exp_repeats_input').trigger('change')   // a value typed but not yet left
+        var err = experiment_start()
+        if (err){ $('#exp_status').text(err) }
+    })
+    $('#exp_clear').on('click', function(){ this.blur(); experiment_clear_runs(); exp_redraw_windows() })
+    $('#chk_exp_overlay').on('change', function(){
+        exp_overlay = this.checked
+        this.blur()                                            // keyboard back to the scene
+        exp_update_status()
+        exp_redraw_windows()                                   // show / hide the kept runs at once, even paused
+    })
+    function exp_redraw_windows(){
+        if (show_velocity_hist && typeof draw_velocity_hist === 'function'){ draw_velocity_hist() }
+        if (show_altitude_hist && typeof draw_altitude_hist === 'function'){ draw_altitude_hist() }
+        if (show_trajectories && typeof draw_trajectories === 'function'){ draw_trajectories() }
+        if (show_energy_graph && typeof draw_energy_graph === 'function'){ draw_energy_graph() }
+    }
+    $(document).on('click', '.dyn_tab_btn[data-tab="tab_experiment"]', function(){ exp_update_status() })
 
     // --- Monitoring: velocity histogram ---
     $('#chk_velocity_hist').prop('checked', show_velocity_hist)
