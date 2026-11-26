@@ -142,7 +142,7 @@ its icon** (with an arrow and a shadow), **one at a time**, and closes via its
 
 | Icon | Panel | Role |
 |---|---|---|
-| 🎬 | **Scene** | name / save / load / clear scenes |
+| 🎬 | **Scene** | name / save / load / clear scenes, export / import experiments (`.zip`) |
 | 📦 | **Object** | creation-tool picker + default parameters |
 | 🔧 | **Tools** | distance, group properties, area stats |
 | ⚙️ | **Parameters** | live physics control — tabs **Interactions / Initial speeds / Monitoring** |
@@ -706,6 +706,29 @@ display toggles of **Monitoring** (`energy graph`, `velocity histogram`, `altitu
 panel + the monitoring windows **update** automatically. Reloading a scene
 thus restores exactly the experiment as it had been set up.
 
+### Export / import of experiments
+
+In the Scene panel, **⇪ Export…** and **⇩ Import…** move experiments between machines,
+or keep a copy, as one `.zip` file.
+
+- **Export…**: a list of the saved experiments, in their folders, with a box each; a
+  folder's box ticks everything it holds, **all** / **none** above. The current scene comes
+  ticked. The file holds, for each one, the **scene** (its folder included), its **report**,
+  and the **textures** its objects use (`static/upload/`). Named after the experiment when
+  there is one, `experiments_<date>.zip` otherwise.
+- **Import…**: a file made by Export. Nothing is written before the dialog's **Import**:
+  it lists the experiments of the file, each ticked (untick to leave it out). When a
+  name is **taken here already**, or a **nearly identical** one is (same letters, case,
+  spaces and accents aside: *Bubble alone* for *bubble  alone*), the experiment is
+  either imported under a **free name**, proposed as `name (2)` and editable, or
+  **replaces** the one here (scene and report). The scenes go back to their folders.
+- **Textures**: one already here with the same content is not copied again; one of the
+  same name but a different content is imported as `name_2.jpg`, and the imported
+  scenes are pointed at it.
+
+The work is done by `scene_archive.py` (routes `/export_scenes`, `/import_scenes/preview`,
+`/import_scenes/commit`). The undo/redo history stays in the browser: it does not travel.
+
 ### Undo / redo (Ctrl+Z / Ctrl+Y)
 Every committed change (mouse release) records a **snapshot** of the scene.
 **Ctrl+Z** goes back, **Ctrl+Y** (or **Ctrl+Shift+Z**) goes forward. The history is
@@ -790,6 +813,9 @@ The **3D direction arrows** (there's no more *Views* panel):
 | `/report/<name>` *(GET / POST)* | a scene's report: `{md, figs, seq, descr, library}` (text + figures + **dated curve library**) |
 | `/reports` | `{ name : description }` to fill the tooltips of the scene list |
 | `/report_delete/<name>`, `/report_rename`, `/report_copy` | delete / rename / copy a report (follow the scene) |
+| `/export_scenes` *(POST `{names}`)* | the experiments as one `.zip`: `manifest.json`, `scenes/`, `reports/`, `upload/` (`scene_archive.py`) |
+| `/import_scenes/preview` *(POST, file)* | reads an export, answers its experiments, the names taken here (exactly or nearly) and a free name for each |
+| `/import_scenes/commit` *(POST `{token, choices}`)* | imports: each one under a name, in place of the one here, or skipped |
 | `/eval_fit` | evaluates a Python expression of `z` (altitude-profile fit) |
 | `/shutdown` | stops the server |
 | socket `message` / `begin` | save / restore of the state |
@@ -864,6 +890,7 @@ animate()                              render loop (requestAnimationFrame)
 | `launch.sh` | Generated launcher: activates the venv and starts `run.py` (used by the shortcut) |
 | `static/img/app_icon.svg`, `app_icon.png` | App icon (desktop shortcut) |
 | `run.py` | Flask + SocketIO server (page, scene routes, upload, shutdown) + auto browser opening |
+| `scene_archive.py` | Export / import of experiments as `.zip` files (scenes, reports, textures) |
 | `templates/create_3d.html` | Main page; includes all the JS modules |
 | `templates/main_menus.html`, `panel_*.html`, `interface.html` | Menu bar + panels + in-house Bootstrap dialog |
 | `static/js/init_scene.js` | Scene build, save/load (`get_scene_data`, `load_scene`) |

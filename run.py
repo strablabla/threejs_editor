@@ -15,6 +15,7 @@ import eventlet
 eventlet.monkey_patch()
 #################
 import server_log
+import scene_archive
 server_log.capture()      # first of all: every line, for the debug panel (Ctrl+Shift+D)
 import os, sys, time, json, glob, math
 opd, opb = os.path.dirname, os.path.basename
@@ -394,6 +395,10 @@ def rename_named_scene(name):
         return flask.jsonify({'error': 'name already exists'}), 409
     os.rename(src, dst)
     return flask.jsonify({'ok': True, 'name': new})
+
+# Experiments in and out as one .zip file: scenes, reports, textures (scene_archive.py).
+# A scene file written there drops its cached folder.
+scene_archive.setup(app, lambda path: _folder_cache.pop(path, None))
 
 #---------------------------------------------------------------- Comptes rendus
 # Les rapports d'experience vivaient dans le localStorage du navigateur (~5 Mo pour

@@ -40,6 +40,32 @@
       .scene-ctx-danger:hover { background:#fdecea; }
       .scene-ctx-sep  { border-top:1px solid #eee; margin:4px 0; }
       /* Tooltip width cap (600px) moved to create_3d.css (.tooltip-inner) so it applies globally */
+
+      /* Export / import dialogs */
+      .xp-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:10090; }
+      .xp-dialog  { position:fixed; top:8vh; left:50%; transform:translateX(-50%); width:520px; max-width:94vw;
+            max-height:84vh; display:flex; flex-direction:column; background:#fff; border:3px solid #2e7d32;
+            border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,0.6); z-index:10100;
+            font-family:sans-serif; font-size:14px; letter-spacing:normal; color:#222; }
+      .xp-title   { padding:12px 16px; background:#2e7d32; color:#fff; font-size:1.15em; font-weight:bold; }
+      .xp-body    { padding:12px 16px; overflow-y:auto; flex:1; }
+      .xp-tools   { margin-bottom:8px; color:#555; font-size:13px; }
+      .xp-tools a { cursor:pointer; margin-right:12px; }
+      .xp-row     { display:flex; align-items:center; gap:6px; padding:2px 0; white-space:nowrap; }
+      .xp-row label { font-weight:normal; margin:0; cursor:pointer; overflow:hidden; text-overflow:ellipsis; }
+      .xp-folder  { font-weight:bold; }
+      .xp-item    { border-bottom:1px solid #eee; padding:8px 0; }
+      .xp-item:last-child { border-bottom:none; }
+      .xp-item .xp-folder-name { color:#888; font-size:12px; margin-left:4px; }
+      .xp-conflict { color:#b26a00; font-size:12px; margin:4px 0 4px 24px; white-space:normal; }
+      .xp-choice  { margin-left:24px; font-size:13px; }
+      .xp-choice label { font-weight:normal; display:flex; align-items:center; gap:6px; margin:3px 0; }
+      .xp-choice input[type=text], .xp-name input[type=text] { flex:1; min-width:0; padding:2px 6px;
+            border:1px solid #bbb; border-radius:3px; -webkit-user-select:text; user-select:text; cursor:text; }
+      .xp-name    { margin-left:24px; display:flex; align-items:center; gap:6px; font-size:13px; }
+      .xp-error   { color:#c62828; min-height:18px; padding:0 16px; }
+      .xp-buttons { padding:10px 16px; border-top:1px solid #eee; text-align:right; }
+      .xp-buttons .xp-count { float:left; color:#666; margin-top:7px; }
     </style>
 
     <div class="panel_scene input_interface" hidden >
@@ -89,6 +115,11 @@
                   <button id="load_scene"   type="button" class="btn btn-warning" data-toggle="tooltip" title="Load">⤓</button>
                   <button id="delete_scene" type="button" class="btn btn-default" style="background:#ffc0cb" data-toggle="tooltip" title="Remove">❌</button>
                   <button id="clear_scene"  type="button" class="btn btn-default" data-toggle="tooltip" title="clear the scene"> Clear </button>
+          </div>
+          <div  class="help" style="margin-top:6px; white-space:nowrap">
+                  <button id="export_scenes" type="button" class="btn btn-default" data-toggle="tooltip" title="Export experiments (one or several) to a .zip file: scenes, reports, textures">⇪ Export…</button>
+                  <button id="import_scenes" type="button" class="btn btn-default" data-toggle="tooltip" title="Import experiments from a .zip file made by Export">⇩ Import…</button>
+                  <input id="import_scenes_file" type="file" accept=".zip,application/zip" style="display:none">
           </div> <br>
           </div>
           </div>
@@ -710,5 +741,194 @@
          }
          new MutationObserver(fit).observe(dd, { attributes:true, attributeFilter:['class'] })
     })()
+
+    // ---- Export / import of experiments (scene_archive.py) ---------------------
+    // Export: tick any number of experiments (a folder ticks all it holds), one .zip
+    // holds their scenes, reports and textures. Import: the file is read by the
+    // server first (/import_scenes/preview), which tells the names already taken
+    // here, exactly or nearly (case, spaces, accents aside); each such experiment
+    // is imported under a free name (editable) or replaces the one here, or is
+    // left out. Nothing is written before Import is clicked.
+
+    function _xp_say(title, message){              // a message with its OK (the app has no alert dialog)
+         bs_dialog({ title:title, message:message, input:false, okLabel:'OK' })
+         $('#app_dialog_cancel').hide()
+         $('#app_dialog_ok').one('click', function(){ $('#app_dialog_cancel').show() })
+    }
+
+    function _xp_dialog(title, okLabel){           // a modal kept away from the 3D view's handlers
+         var $ov = $('<div class="xp-overlay">'), $dlg = $('<div class="xp-dialog">')
+         $dlg.append($('<div class="xp-title">').text(title))
+         var $body = $('<div class="xp-body">').appendTo($dlg)
+         var $err  = $('<div class="xp-error">').appendTo($dlg)
+         var $btns = $('<div class="xp-buttons">').appendTo($dlg)
+         var $count = $('<span class="xp-count">').appendTo($btns)
+         var $cancel = $('<button type="button" class="btn btn-default">').text('Cancel').appendTo($btns)
+         $btns.append(' ')
+         var $ok = $('<button type="button" class="btn btn-primary">').text(okLabel).appendTo($btns)
+         $('body').append($ov, $dlg)
+         // Keys and mouse stay in the dialog: the editor's shortcuts and object picking listen on the document.
+         $ov.add($dlg).on('keydown keypress keyup mousedown mouseup mousemove click dblclick wheel contextmenu', function(e){
+               e.stopPropagation()
+               if (e.type === 'keydown' && e.keyCode === 27){ close() }
+         })
+         function close(){ $ov.remove(); $dlg.remove() }
+         $cancel.on('click', close); $ov.on('click', close)
+         return { $body:$body, $err:$err, $ok:$ok, $count:$count, close:close }
+    }
+
+    // --- export
+    function export_dialog(){
+         $.ajax({ url:'/scenes', dataType:'json', cache:false }).done(function(list){
+               list = (list || []).map(function(x){ return (typeof x === 'string') ? {name:x, folder:''} : x })
+               if (!list.length){ _xp_say('Export', 'No saved experiment to export.'); return }
+               var d = _xp_dialog('Export experiments', 'Export')
+               var preset = (typeof scene !== 'undefined' && scene && scene.name) || selected_scene
+               var $tools = $('<div class="xp-tools">').appendTo(d.$body)
+               $('<a>').text('all').appendTo($tools).on('click', function(){ d.$body.find('input.xp-scene').prop('checked', true); sync() })
+               $('<a>').text('none').appendTo($tools).on('click', function(){ d.$body.find('input.xp-scene').prop('checked', false); sync() })
+
+               var fset = {}, root = { path:'', folders:{}, scenes:[] }
+               list.forEach(function(it){ _folder_node(root, it.folder, fset).scenes.push(it.name) })
+               ;(function render(node, depth){
+                     Object.keys(node.folders).sort(_cmp).forEach(function(fn){
+                           var f = node.folders[fn]
+                           var $r = $('<div class="xp-row xp-folder">').css('padding-left', depth*18 + 'px').appendTo(d.$body)
+                           $('<input type="checkbox" class="xp-fold">').attr('data-path', f.path).appendTo($r)
+                           $('<label>').text('📁 ' + fn).appendTo($r)
+                           render(f, depth + 1)
+                     })
+                     node.scenes.sort(_cmp).forEach(function(nm){
+                           var $r = $('<div class="xp-row">').css('padding-left', depth*18 + 'px').appendTo(d.$body)
+                           $('<input type="checkbox" class="xp-scene">').attr('data-name', nm).attr('data-folder', node.path)
+                                 .prop('checked', nm === preset).appendTo($r)
+                           $('<label>').text(nm).appendTo($r)
+                     })
+               })(root, 0)
+
+               function under(path){                   // scene boxes in this folder or below
+                     return d.$body.find('input.xp-scene').filter(function(){
+                           var f = $(this).attr('data-folder'); return f === path || f.indexOf(path + '/') === 0 })
+               }
+               function sync(){                         // folder boxes: all / some / none of their scenes
+                     d.$body.find('input.xp-fold').each(function(){
+                           var $s = under($(this).attr('data-path')), n = $s.filter(':checked').length
+                           this.checked = $s.length > 0 && n === $s.length
+                           this.indeterminate = n > 0 && n < $s.length
+                     })
+                     var k = d.$body.find('input.xp-scene:checked').length
+                     d.$count.text(k + ' selected'); d.$ok.prop('disabled', !k)
+               }
+               d.$body.on('change', 'input.xp-fold', function(){ under($(this).attr('data-path')).prop('checked', this.checked); sync() })
+               d.$body.on('change', 'input.xp-scene', sync)
+               d.$body.on('click', '.xp-row label', function(){ $(this).prev('input').click() })   // the name ticks too
+               sync()
+
+               d.$ok.on('click', function(){
+                     var names = d.$body.find('input.xp-scene:checked').map(function(){ return $(this).attr('data-name') }).get()
+                     d.$ok.prop('disabled', true).text('Exporting…'); d.$err.text('')
+                     fetch('/export_scenes', { method:'POST', headers:{'Content-Type':'application/json'},
+                                               body: JSON.stringify({ names: names }) })
+                      .then(function(res){
+                            if (!res.ok){ return res.json().then(function(j){ throw new Error(j.error || res.statusText) }) }
+                            var cd = res.headers.get('Content-Disposition') || ''
+                            var m = cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
+                            var fname = m ? decodeURIComponent(m[1]) : 'experiments.zip'
+                            return res.blob().then(function(blob){
+                                  var a = document.createElement('a')
+                                  a.href = URL.createObjectURL(blob); a.download = fname
+                                  document.body.appendChild(a); a.click(); a.remove()
+                                  setTimeout(function(){ URL.revokeObjectURL(a.href) }, 10000)
+                                  d.close()
+                                  scene_toast(names.length + ' exported')
+                            })
+                      })
+                      .catch(function(ex){ d.$err.text('Export failed: ' + ex.message); d.$ok.prop('disabled', false).text('Export') })
+               })
+         })
+    }
+
+    // --- import
+    function import_dialog(pre){
+         var d = _xp_dialog('Import experiments', 'Import')
+         if (pre.exported){ $('<div class="xp-tools">').text('Exported on ' + pre.exported.replace('T', ' ')).appendTo(d.$body) }
+         pre.scenes.forEach(function(s, i){
+               var $it = $('<div class="xp-item">').attr('data-i', i).appendTo(d.$body)
+               var $r = $('<div class="xp-row">').appendTo($it)
+               $('<input type="checkbox" class="xp-take">').prop('checked', true).appendTo($r)
+               $('<label>').text(s.name).appendTo($r)
+               if (s.folder){ $('<span class="xp-folder-name">').text('📁 ' + s.folder).appendTo($r) }
+               if (!s.conflict){
+                     var $n = $('<div class="xp-name">').append($('<span>').text('as')).appendTo($it)
+                     $('<input type="text" class="xp-as">').val(s.suggestion).appendTo($n)
+                     return
+               }
+               $('<div class="xp-conflict">').text(s.conflict === 'same'
+                     ? '⚠ An experiment of this name is already here.'
+                     : '⚠ Close to an experiment already here: « ' + s.existing + ' ».').appendTo($it)
+               var $c = $('<div class="xp-choice">').appendTo($it), grp = 'xp-act-' + i
+               var $l1 = $('<label>').appendTo($c)
+               $l1.append($('<input type="radio" value="import" checked>').attr('name', grp), $('<span>').text('import as'))
+               $('<input type="text" class="xp-as">').val(s.suggestion).appendTo($l1)
+               $('<label>').append($('<input type="radio" value="replace">').attr('name', grp),
+                                   $('<span>').text('replace « ' + s.existing + ' » (and its report)')).appendTo($c)
+         })
+         function sync(){
+               d.$body.find('.xp-item').each(function(){
+                     var on = $(this).find('.xp-take').prop('checked')
+                     $(this).find('.xp-choice input, .xp-name input').prop('disabled', !on)
+                     $(this).css('opacity', on ? 1 : 0.5)
+               })
+               var k = d.$body.find('.xp-take:checked').length
+               d.$count.text(k + ' of ' + pre.scenes.length); d.$ok.prop('disabled', !k)
+         }
+         d.$body.on('change', '.xp-take', sync)
+         d.$body.on('click', '.xp-row label', function(){ $(this).prev('input').click() })
+         d.$body.on('focus', '.xp-choice input[type=text]', function(){ $(this).closest('label').find('input[type=radio]').prop('checked', true) })
+         sync()
+
+         d.$ok.on('click', function(){
+               var choices = d.$body.find('.xp-item').map(function(){
+                     var s = pre.scenes[+$(this).attr('data-i')]
+                     if (!$(this).find('.xp-take').prop('checked')){ return { name:s.name, action:'skip' } }
+                     var act = $(this).find('input[type=radio]:checked').val() || 'import'
+                     return { name:s.name, action:act, as: ($(this).find('.xp-as').val() || '').trim() }
+               }).get()
+               d.$ok.prop('disabled', true).text('Importing…'); d.$err.text('')
+               $.ajax({ url:'/import_scenes/commit', method:'POST', contentType:'application/json',
+                        data: JSON.stringify({ token: pre.token, choices: choices }), dataType:'json' })
+                .done(function(res){
+                      d.close()
+                      ;(res.imported || []).forEach(function(it){                 // reveal where they went
+                            if (it.folder){ it.folder.split('/').reduce(function(acc, seg){ acc = acc ? acc+'/'+seg : seg; _exp()[acc] = true; return acc }, '') }
+                      })
+                      _exp_save()
+                      populate_scene_list()
+                      var n = (res.imported || []).length
+                      scene_toast(n + ' imported')
+                      // the scene open now was replaced: show what is on disk
+                      if ((res.imported || []).some(function(it){ return it.replaced && scene && it.as === scene.name })){
+                            load_named_scene(scene.name)
+                      }
+                })
+                .fail(function(xhr){
+                      d.$err.text((xhr.responseJSON && xhr.responseJSON.error) || 'Import failed')
+                      d.$ok.prop('disabled', false).text('Import')
+                })
+         })
+    }
+
+    $('#export_scenes').click(export_dialog)
+    $('#import_scenes').click(function(){ $('#import_scenes_file').val('').click() })
+    $('#import_scenes_file').on('change', function(){
+         var file = this.files && this.files[0]; if (!file){ return }
+         var fd = new FormData(); fd.append('file', file)
+         $.ajax({ url:'/import_scenes/preview', method:'POST', data:fd, processData:false, contentType:false, dataType:'json' })
+          .done(function(pre){
+                if (!pre.scenes || !pre.scenes.length){ _xp_say('Import', 'This file holds no experiment.'); return }
+                import_dialog(pre)
+          })
+          .fail(function(xhr){ _xp_say('Import', 'Cannot import this file: ' + ((xhr.responseJSON && xhr.responseJSON.error) || 'error')) })
+    })
 
     </script>
