@@ -277,9 +277,12 @@ dragging).
   has its **own stiffness** (falls back to `harmonic_const`), so a ball linked by two
   elastics can have **two different stiffnesses**.
 - **Right-click on a box wall** → **“box wall”** menu: `opacity` (of the wall),
-  **movable** (allows/blocks moving the box), **box height** (box height,
+  **movable** (allows/blocks moving the box), **box length (x)** and **box width (y)**
+  (inner footprint: the box keeps its centre, the walls move and stretch, the lid follows;
+  balls left outside by a smaller box stay where they are), **box height** (box height,
   resizes the 4 walls), **add balls** (adds N random balls **inside** the
-  box, N adjustable), **add lid / remove lid** (lid). If **movable** is checked, you
+  box, N adjustable; next to it, **“N inside”**: the balls in the box now, those within its
+  footprint and not above its walls, refreshed every half second while the menu is open), **add lid / remove lid** (lid). If **movable** is checked, you
   **drag the box** (walls **+ lid**) as a block with the mouse; the option and the
   positions are **persisted**.
 - **Right-click on a track segment** → **“track segment”** menu: **`height`** (slider),

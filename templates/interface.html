@@ -772,13 +772,25 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
         opacity_row($f, wall)
         if (wall.box_id !== undefined){                          // actions on the whole box
               bool_row($f, 'movable (déplaçable)', function(){ return !!wall.movable }, function(v){ set_box_movable(wall, v) })
+              num_row($f, 'box length (x)', function(){ return Math.round(box_size(wall).x) }, function(v){ if (v > 0){ set_box_size(wall, { x: v }) } })
+              num_row($f, 'box width (y)',  function(){ return Math.round(box_size(wall).y) }, function(v){ if (v > 0){ set_box_size(wall, { y: v }) } })
               num_row($f, 'box height', function(){ return Math.round(wall.height) }, function(v){ if (v > 0){ set_box_height(wall, v) } })
               var $rowb = $('<div style="margin:6px 0; display:flex; gap:6px; align-items:center">')
               var $btn = $('<button type="button" style="cursor:pointer">add balls</button>')
               var $cnt = $('<input type="number" min="1" value="30" style="width:56px">')
               $cnt.on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
-              $btn.on('click', function(){ add_balls_in_box(wall, parseInt($cnt.val(), 10) || 0) })
-              $rowb.append($btn).append($cnt); $f.append($rowb)
+              // Balls inside the box now: counted at opening, after "add balls", and every half
+              // second while the menu stays open on this box (they move, they escape over the walls).
+              var $inside = $('<span style="color:#555; white-space:nowrap" title="balls inside the box now">')
+              function show_inside(){ var n = count_balls_in_box(wall); $inside.text(n + ' inside') }
+              show_inside()
+              clearInterval(window._box_count_timer)
+              window._box_count_timer = setInterval(function(){
+                    if (!$inside.closest('body').length || !$('#obj_context_menu').is(':visible')){ clearInterval(window._box_count_timer); return }
+                    show_inside()
+              }, 500)
+              $btn.on('click', function(){ add_balls_in_box(wall, parseInt($cnt.val(), 10) || 0); show_inside() })
+              $rowb.append($btn).append($cnt).append($inside); $f.append($rowb)
               var $rowl = $('<div style="margin:6px 0">')
               var has = (box_lid_index(wall.box_id) >= 0)
               var $lbtn = $('<button type="button" style="cursor:pointer">' + (has ? 'remove lid' : 'add lid') + '</button>')
@@ -793,7 +805,7 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
                     function(){ return !!group_highlighted[wall.group_id] },
                     function(v){ if (typeof highlight_group === 'function'){ highlight_group(wall.group_id, v) } })
         }
-        position_ctx(x, y, 220, 260)
+        position_ctx(x, y, 220, 320)
   }
   window.show_lid_context_menu = function(lid, x, y){           // right-click on a lid
         $('#ctx_obj_title').text('lid (couvercle)')

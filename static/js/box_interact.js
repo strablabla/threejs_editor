@@ -2,9 +2,9 @@
 
 Box features (right-click on a wall):
  - grouping of the 4 walls of the same box (box_id)
- - adding balls inside
+ - adding balls inside, and counting them (count_balls_in_box)
  - lid (ceiling) that prevents balls from going past the top
- - adjusting the height of the box
+ - adjusting the size of the box: length (x), width (y), height (z)
 
 */
 
@@ -69,6 +69,25 @@ function add_balls_in_box(wall, count){
       if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
 }
 
+function count_balls_in_box(wall){
+
+      /*
+      Number of balls inside the box: centre within the walls' footprint, and not above the
+      top of the walls (a ball that flew out over them is no longer in the box).
+      */
+
+      var b = get_box_bounds(get_box_walls(wall))
+      if (!(b.xmax > b.xmin && b.ymax > b.ymin)){ return 0 }
+      var n = 0
+      for (var i=0;i<objects.length;i++){
+            var o = objects[i]
+            if (!o || o.type !== 'sphere'){ continue }
+            var p = o.position
+            if (p.x > b.xmin && p.x < b.xmax && p.y > b.ymin && p.y < b.ymax && p.z <= b.height){ n++ }
+      }
+      return n
+}
+
 function set_box_height(wall, H){
 
       /*
@@ -87,6 +106,50 @@ function set_box_height(wall, H){
       var li = box_lid_index(wall.box_id)                   // follows the lid
       if (li >= 0){ list_lids[li].z = H; list_lids[li].mesh.position.z = H }
       if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
+}
+
+function set_box_size(wall, size){
+
+      /*
+      Changes the inner footprint of the box: size = { x: length along x, y: width along y },
+      either one or both. The box keeps its centre: the two walls facing x move to
+      centre ± x/2 and their length becomes y, the two facing y move to centre ± y/2 and
+      their length becomes x. The lid follows (new size, same height). The balls stay
+      where they are: shrinking the box can leave some of them outside.
+      */
+
+      var walls = get_box_walls(wall)
+      var b = get_box_bounds(walls)
+      if (!(b.xmax > b.xmin && b.ymax > b.ymin)){ return }  // not a closed box
+      var cx = (b.xmin + b.xmax)/2, cy = (b.ymin + b.ymax)/2
+      var sx = (size.x > 0) ? size.x : b.xmax - b.xmin
+      var sy = (size.y > 0) ? size.y : b.ymax - b.ymin
+      for (var i=0;i<walls.length;i++){
+            var w = walls[i], xNormal = Math.abs(w.orientation.x) > 0.5
+            if (xNormal){
+                  w.position.x = cx + (w.position.x >= cx ? 1 : -1) * sx/2
+                  w.width = sy                                   // spans the box along y
+            } else {
+                  w.position.y = cy + (w.position.y >= cy ? 1 : -1) * sy/2
+                  w.width = sx                                   // spans the box along x
+            }
+            if (w.geometry && w.geometry.dispose){ w.geometry.dispose() }
+            w.geometry = new THREE.CubeGeometry(w.thickness, w.width, w.height)
+      }
+      var li = box_lid_index(wall.box_id)                   // the lid: new footprint, same height
+      if (li >= 0){
+            var lid = list_lids[li], nb = get_box_bounds(walls)
+            if (lid.mesh.geometry && lid.mesh.geometry.dispose){ lid.mesh.geometry.dispose() }
+            lid.mesh.geometry = new THREE.BoxGeometry(nb.xmax - nb.xmin, nb.ymax - nb.ymin, 4)
+            lid.mesh.position.x = cx; lid.mesh.position.y = cy
+            lid.bounds = nb
+      }
+      if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
+}
+
+function box_size(wall){                                  // { x, y } inner footprint of the box
+      var b = get_box_bounds(get_box_walls(wall))
+      return { x: b.xmax - b.xmin, y: b.ymax - b.ymin }
 }
 
 function box_lid_index(box_id){
