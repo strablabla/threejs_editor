@@ -142,7 +142,7 @@ its icon** (with an arrow and a shadow), **one at a time**, and closes via its
 
 | Icon | Panel | Role |
 |---|---|---|
-| 🎬 | **Scene** | name / save / load / clear scenes, export / import experiments (`.zip`) |
+| 🎬 | **Scene** | name / save / load / clear scenes, export / import experiments (`.zip`); **parameters** tab: ground size |
 | 📦 | **Object** | creation-tool picker + default parameters |
 | 🔧 | **Tools** | distance, group properties, area stats |
 | ⚙️ | **Parameters** | live physics control — tabs **Interactions / Initial speeds / Monitoring / Experiment** |
@@ -733,6 +733,13 @@ display toggles of **Monitoring** (`energy graph`, `velocity histogram`, `altitu
 `sort by` listing of the tracked colors). On load, these values are **restored** and the
 panel + the monitoring windows **update** automatically. Reloading a scene
 thus restores exactly the experiment as it had been set up.
+
+### Ground size
+
+`Scene → parameters → Ground`: **length (x)** and **width (y)** of the ground board
+(default 5000 × 5000, centred on the origin; **reset** brings it back). The size is
+saved with the scene; a scene saved before this setting loads with the default board.
+The ground is only the visible board: balls bounce on the plane z = 0 everywhere.
 
 ### Export / import of experiments
 

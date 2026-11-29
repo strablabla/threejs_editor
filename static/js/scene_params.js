@@ -141,6 +141,9 @@ sim_time = 0                // elapsed simulation time (a.u.) since the last tra
 exp_duration = null         // Experiment tab: duration of one run (sim time, a.u.; 1 s = 10 a.u.), null = not set
 exp_repeats = 5             // Experiment tab: number of runs
 exp_overlay = true          // Experiment tab: keep each run's curves, the next one drawn over them
+GROUND_DEFAULT_SIZE = 5000  // side of the ground board when a scene does not say otherwise
+ground_size_x = GROUND_DEFAULT_SIZE   // Scene panel > Parameters > Ground: length along x
+ground_size_y = GROUND_DEFAULT_SIZE   // and width along y
 
 //---------------------- Settings that travel with the scene
 
@@ -203,7 +206,9 @@ PERSISTED_DYNAMICS = [
       // Initial speeds tab
       'speed_color_filter', 'flatten_z_level',
       // Experiment tab
-      'exp_duration', 'exp_repeats', 'exp_overlay'
+      'exp_duration', 'exp_repeats', 'exp_overlay',
+      // Scene panel > Parameters
+      'ground_size_x', 'ground_size_y'
 ]
 
 //---------------------- Movement in a vertical plane (double-click on an object)

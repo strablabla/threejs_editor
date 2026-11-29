@@ -457,7 +457,7 @@ function make_uniform_ground(){
         Principal ground
         */
 
-        var size_square = 5000;
+        var size_square = GROUND_DEFAULT_SIZE;               // resized afterwards by set_ground_size (scale)
         var square_color = 0xe0ebeb
         var texture =  new THREE.ImageUtils.loadTexture( "static/upload/pale-rose.jpg" )//ligthgrey.jpg
         //var geometry = new THREE.CubeGeometry( size_square, size_square, 5 );
@@ -477,6 +477,23 @@ function make_uniform_ground(){
         scene.add( object );
 
         return object
+  } // end function
+
+function set_ground_size(sx, sy){
+
+        /*
+        Resizes the ground board to sx × sy (centred on the origin, as built).
+        The geometry is made once at GROUND_DEFAULT_SIZE and scaled, so the
+        thickness stays the same and nothing else has to be rebuilt.
+        */
+
+        var ok = function(v){ return isFinite(v) && v > 0 }
+        ground_size_x = ok(sx) ? Math.min(sx, 1e6) : GROUND_DEFAULT_SIZE
+        ground_size_y = ok(sy) ? Math.min(sy, 1e6) : GROUND_DEFAULT_SIZE
+        if (typeof ground === 'undefined' || !ground){ return }
+        ground.scale.x = ground_size_x / ground.size
+        ground.scale.y = ground_size_y / ground.size
+        if (typeof refresh_ground_fields === 'function'){ refresh_ground_fields() }
   } // end function
 
 function chess_repeat_shape(col1,col2,size_square,geom,mat){

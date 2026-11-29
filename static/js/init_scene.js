@@ -325,6 +325,10 @@ function load_scene(msg){
       catch(e){ console.warn('restore_lids a échoué :', e) }
       try { if (msg['_dynamics']){ restore_dynamics(msg['_dynamics']) } }              // Dynamics settings (non-blocking)
       catch(e){ console.warn('restore_dynamics a échoué :', e) }
+      try {                                                    // ground size: a scene saved without one gets the default board,
+            var _dy = msg['_dynamics'] || {}                   // not the size left over from the previous scene
+            set_ground_size(_dy.ground_size_x, _dy.ground_size_y)
+      } catch(e){ console.warn('set_ground_size failed:', e) }
       if (msg['scene_name'] && msg['scene_name'] != 'None'){   // restores the scene name
             scene.name = msg['scene_name']
             $('#scene_name').val(scene.name)

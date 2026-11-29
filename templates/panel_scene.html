@@ -125,10 +125,21 @@
           </div>
 
           <!-- ===== Page: parameters ===== -->
+          <style>
+            .panel_scene .ground_fields { font-size:13px; letter-spacing:normal; margin:6px 0 0 14px; display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px }
+            .panel_scene .ground_fields label { font-weight:normal; margin:0 }
+            .panel_scene .ground_fields input { width:80px; border:1px solid #bbb; border-radius:3px; padding:1px 4px; font-family:inherit; letter-spacing:normal }
+          </style>
           <div id="tab_scene_params" class="dyn_tab" style="display:none">
           <div style="margin-left:-20px">
           <div  class="help" id="scene_sky"    > <span style="font-size:0.6em"> Sky </span> </div><br>
-          <div  class="help" id="scene_ground" > <span style="font-size:0.6em"> Ground </span> </div><br>
+          <div  class="help" id="scene_ground" > <span style="font-size:0.6em"> Ground </span>
+                <div class="ground_fields">
+                      <label title="Ground length along x">length (x) <input type="number" id="ground_size_x_input" min="10" step="100"></label>
+                      <label title="Ground width along y">width (y) <input type="number" id="ground_size_y_input" min="10" step="100"></label>
+                      <button id="ground_size_reset" type="button" class="btn btn-default btn-xs" title="Back to the default size (5000 × 5000)">reset</button>
+                </div>
+          </div><br>
           <div  class="help" id="scene_light"  > <span style="font-size:0.6em"> Light </span> </div><br>
           <div  class="help" id="scene_fog"    > <span style="font-size:0.6em"> Fog </span> </div><br>
           </div>
@@ -139,6 +150,24 @@
     </div>
 
     <script>
+
+    function refresh_ground_fields(){              // Parameters > Ground: show the current size
+         $('#ground_size_x_input').val(Math.round(ground_size_x))
+         $('#ground_size_y_input').val(Math.round(ground_size_y))
+    }
+    refresh_ground_fields()
+    $('#ground_size_x_input, #ground_size_y_input').on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){
+         e.stopPropagation()                       // typed digits are not scene shortcuts
+         if (e.type === 'keydown' && e.keyCode === 13){ this.blur() }
+    })
+    $('#ground_size_x_input, #ground_size_y_input').on('change', function(){
+         set_ground_size(parseFloat($('#ground_size_x_input').val()), parseFloat($('#ground_size_y_input').val()))
+         refresh_ground_fields()                  // an invalid value comes back as the default
+    })
+    $('#ground_size_reset').on('click', function(){
+         set_ground_size(GROUND_DEFAULT_SIZE, GROUND_DEFAULT_SIZE)
+         refresh_ground_fields()
+    })
 
     function autosize_scene_name(){               // the Current-Scene input grows/shrinks with the name length
          var el = document.getElementById('scene_name')
