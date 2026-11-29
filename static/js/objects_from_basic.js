@@ -493,6 +493,7 @@ function set_ground_size(sx, sy){
         if (typeof ground === 'undefined' || !ground){ return }
         ground.scale.x = ground_size_x / ground.size
         ground.scale.y = ground_size_y / ground.size
+        if (typeof fit_light_to_ground === 'function'){ fit_light_to_ground() }   // shadows must cover the new size
         if (typeof refresh_ground_fields === 'function'){ refresh_ground_fields() }
   } // end function
 

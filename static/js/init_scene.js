@@ -402,6 +402,51 @@ function set_light(light){
 
 }
 
+var LIGHT_BASE_POS = [200, 500, 5000]   // spot position for the default ground (set_light)
+var LIGHT_MAX_HALF_ANGLE = 55           // degrees: beyond this the light is raised instead of widened
+
+function fit_light_to_ground(){
+
+      /*
+      Makes the spot light, and the shadows it casts, cover the whole ground.
+
+      The shadows are computed in the spot's shadow camera, a cone that was a
+      fixed 50°: on the 5000 ground it reached about 2300 around the spot, so a
+      bigger ground had no shadows on its outer parts (still lit, no shadow).
+      The cone is now opened to the farthest ground corner. Past
+      LIGHT_MAX_HALF_ANGLE the light is raised instead (same direction, the
+      spot has no distance falloff), since a very wide cone spreads the shadow
+      map over a huge area and the shadows turn blocky.
+      */
+
+      if (typeof scene_light === 'undefined' || !scene_light || !ground){ return }
+      var light = scene_light
+      var hx = ground_size_x/2, hy = ground_size_y/2
+      var tmax = Math.tan(LIGHT_MAX_HALF_ANGLE*Math.PI/180)
+      var k = 1, d = 0
+      for (var it = 0; it < 4; it++){                    // the corner distance depends on the light's x,y, which scale with k
+            var lx = LIGHT_BASE_POS[0]*k, ly = LIGHT_BASE_POS[1]*k
+            d = 0
+            ;[[hx,hy],[hx,-hy],[-hx,hy],[-hx,-hy]].forEach(function(c){ d = Math.max(d, Math.hypot(c[0]-lx, c[1]-ly)) })
+            k = Math.max(1, d/(LIGHT_BASE_POS[2]*tmax))
+      }
+      light.position.set(LIGHT_BASE_POS[0]*k, LIGHT_BASE_POS[1]*k, LIGHT_BASE_POS[2]*k)
+      var h = LIGHT_BASE_POS[2]*k
+      var half = Math.atan(d/h)*1.08                     // a little margin past the corner
+      light.angle = Math.max(Math.PI/3, half)            // the lit cone (default 60°) must cover it too
+      var cam = light.shadow.camera
+      cam.fov = Math.max(50, 2*half*180/Math.PI)
+      cam.far = Math.max(camera.far, 2*h)
+      cam.updateProjectionMatrix()                       // r75 only does it when the shadow map is created
+      // Shadow map resolution: 5000 as before, or less if the GPU cannot do that much.
+      var maxTex = (typeof renderer !== 'undefined' && renderer && renderer.capabilities) ? renderer.capabilities.maxTextureSize : 4096
+      var ms = Math.min(maxTex, 5000)                     // 5000² RGBA is already ~100 MB of GPU memory
+      if (light.shadow.mapSize.x !== ms){
+            light.shadow.mapSize.set(ms, ms)
+            if (light.shadow.map){ light.shadow.map.dispose(); light.shadow.map = null }   // rebuilt at the new size on the next render
+      }
+}
+
 function condition_emit(i){
 
       /*
@@ -580,8 +625,8 @@ function init() {
   //make_objects_onflat()
   ground = make_uniform_ground()  							// make the board
   // ------------------------- Shadow ground
-  light.shadowMapWidth = ground.size;
-  light.shadowMapHeight = ground.size;
+  scene_light = light                                    // kept for fit_light_to_ground (ground resized from the Scene panel)
+  fit_light_to_ground()
   //make_small_seats()     		// make the seats
   //make_seat()            		// make the seat
 
@@ -628,6 +673,7 @@ function init() {
   renderer.setSize( window.innerWidth, window.innerHeight );
   renderer.shadowMapEnabled = true;
   renderer.shadowMapType = THREE.PCFShadowMap;
+  fit_light_to_ground()                                  // again, now that the GPU's max texture size is known
   renderer.domElement.addEventListener( 'mousemove', onDocumentMouseMove, false );
   renderer.domElement.addEventListener( 'mousedown', onDocumentMouseDown, false );
   renderer.domElement.addEventListener( 'mouseup', onDocumentMouseUp, false );
