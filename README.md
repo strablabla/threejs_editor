@@ -276,15 +276,26 @@ dragging).
 - **Right-click on an elastic** → menu of its **stiffness (`stiffness`)**. Each elastic
   has its **own stiffness** (falls back to `harmonic_const`), so a ball linked by two
   elastics can have **two different stiffnesses**.
-- **Right-click on a box wall** → **“box wall”** menu: `opacity` (of the wall),
-  **movable** (allows/blocks moving the box), **box length (x)** and **box width (y)**
-  (inner footprint: the box keeps its centre, the walls move and stretch, the lid follows;
-  balls left outside by a smaller box stay where they are), **box height** (box height,
-  resizes the 4 walls), **add balls** (adds N random balls **inside** the
-  box, N adjustable; next to it, **“N inside”**: the balls in the box now, those within its
-  footprint and not above its walls, refreshed every half second while the menu is open), **add lid / remove lid** (lid). If **movable** is checked, you
-  **drag the box** (walls **+ lid**) as a block with the mouse; the option and the
-  positions are **persisted**.
+- **Right-click on a box wall** → **“box wall”** menu, in three tabs (the open tab is
+  remembered):
+  - **box**: `opacity` (of the wall), **movable** (allows/blocks moving the box),
+    **add lid / remove lid**. If **movable** is checked, you **drag the box** (walls **+ lid**)
+    as a block with the mouse, **with everything inside it** (balls, blocks, a smaller box and
+    its lid: any object whose centre is within the footprint and not above the walls when the
+    drag starts). While the simulation runs, the balls keep their own motion and are carried
+    along; the option and the positions are **persisted**;
+  - **dim**: **box length (x)** and **box width (y)** (inner footprint: the box keeps its
+    centre, the walls move and stretch, the lid follows; balls left outside by a smaller box
+    stay where they are), **box height** (resizes the 4 walls);
+  - **balls**: **add balls** (adds N random balls **inside** the box, N adjustable; next to it,
+    **“N inside”**: the balls in the box now, those within its footprint and not above its
+    walls, refreshed every half second while the menu is open); below, a **colour** choice
+    (the colours present in the box, with their counts, or *all colours*) and **shuffle**:
+    the balls of that colour inside the box are scattered at **random**, uniformly, to make
+    their distribution homogeneous again — away from the walls, without overlapping any ball
+    (those left in place included), speeds kept, blocked balls untouched. Balls lying in one
+    plane (flat gas) keep their altitude; otherwise the altitude is drawn too, between the
+    floor and the top of the walls (or the lid).
 - **Right-click on a track segment** → **“track segment”** menu: **`height`** (slider),
   **`width (route)`**, **`solide`** (do the balls bounce off it — **checked by default**) and
   `opacity`. Like the balls, an **“all (N segments de la piste)”** checkbox at the top applies
@@ -585,7 +596,10 @@ log, sin, cos, tan, tanh, pow, abs, pi, e, erf…`.
 
 Parameters panel, **Experiment** tab: the **duration of a run** (`h:m:s`, `m:s` or seconds,
 simulated time as the windows' chrono: `1 s = 10 a.u.`) and the **number of runs**, both saved
-with the scene. **▶ Start**:
+with the scene and in the working state (a page reload keeps them). The duration can be changed
+**during** an experiment: it counts at once, and a run already past the new value ends now
+(emptying the field while it runs keeps the current duration). The runs keep the **ground size**
+set in the Scene panel. **▶ Start**:
 
 - keeps the scene **as it is at that moment**; each run starts again from it and lasts the
   duration. With **Random** checked in *Initial speeds*, the speeds are **drawn again** for each
@@ -601,7 +615,8 @@ with the scene. **▶ Start**:
   **mean** in thick black. The axes cover all the runs. Unchecked, each run starts on blank
   graphs (the runs are still kept: checking it again shows them).
 
-**■ Stop** ends it early (the finished runs are kept); **clear runs** forgets them. The kept runs
+**■ Stop** ends it early (the finished runs are kept); **clear runs** forgets them; **help**
+shows / hides the explanations in the tab. The kept runs
 belong to their scene: another scene loaded shows its own data alone. The windows' own
 observation chronos are put aside while an experiment runs, and given back after.
 Code: `static/js/experiment.js`.

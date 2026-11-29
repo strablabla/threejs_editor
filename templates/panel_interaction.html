@@ -182,7 +182,7 @@
 
             <div class="help">
               <label title="keep the curves of each run: the next run is drawn over the previous ones (unchecked: each run starts on blank graphs)">
-                <input type="checkbox" id="chk_exp_overlay"> overlay the runs (keep each run's curves)</label>
+                <input type="checkbox" id="chk_exp_overlay"> overlay the runs</label>
             </div><br>
 
             <div class="help">
@@ -190,14 +190,19 @@
               &nbsp;
               <button type="button" id="exp_clear" style="font-family:inherit; cursor:pointer; padding:3px 10px"
                       title="forget the kept runs (the histograms show the live data alone again)">clear runs</button>
+              &nbsp;
+              <button type="button" id="exp_help_btn" style="font-family:inherit; cursor:pointer; padding:3px 10px"
+                      title="how the runs work">help</button>
             </div><br>
 
             <div class="help"> <span id="exp_status" style="color:#555"></span> </div><br>
 
-            <div class="help" style="color:#888; font-size:0.85em; line-height:1.35">
+            <div class="help" id="exp_help" style="display:none; color:#555; font-size:0.85em; line-height:1.4; letter-spacing:normal;
+                 margin:0 20px 0 40px; border:1px solid #ddd; border-radius:4px; padding:8px 10px; background:#fafafa">
               Each run starts again from the scene as it is when Start is clicked, and lasts the
-              duration. With <b>Random</b> checked in <i>Initial speeds</i>, the speeds are drawn again
-              for each run; otherwise all runs are the same. With <b>overlay the runs</b>, the curves of
+              duration. The duration can be changed at any time, even during a run: the new value
+              counts at once (a run already past it ends now). With <b>Random</b> checked in <i>Initial speeds</i>, the speeds are drawn again
+              for each run; otherwise all runs are the same. With <b>overlay the runs</b> (keep each run's curves), the curves of
               each run stay in the Monitoring windows and the next run is drawn over them: trajectories,
               z(t), MSD, |v|(t) and energy faded in their colour, the <b>velocity</b> and <b>altitude
               histograms</b> one outline per run and their mean in black.
@@ -477,13 +482,18 @@
     })
     $('#exp_duration_input').on('change', function(){
         var v = mon_parse_hms(this.value)
-        exp_duration = (v != null && v > 0) ? v : null
+        if (v != null && v > 0){ exp_duration = v }            // taken at once, even in the middle of a run
+        else if (!exp_state){ exp_duration = null }            // emptied while running: keep the current duration
         this.value = exp_duration ? mon_fmt_hms(exp_duration) : ''
+        exp_update_status()
+        save_monitoring_prefs()                                // else a page reload brings the old duration back
     })
     $('#exp_repeats_input').on('change', function(){
         var n = Math.round(parseFloat(this.value))
         exp_repeats = (n >= 1) ? Math.min(n, 500) : 1
         this.value = exp_repeats
+        exp_update_status()
+        save_monitoring_prefs()
     })
     $('#exp_start').on('click', function(){
         this.blur()
@@ -493,11 +503,18 @@
         if (err){ $('#exp_status').text(err) }
     })
     $('#exp_clear').on('click', function(){ this.blur(); experiment_clear_runs(); exp_redraw_windows() })
+    $('#exp_help_btn').on('click', function(){
+        this.blur()
+        var open = !$('#exp_help').is(':visible')
+        $('#exp_help').toggle(open)
+        $(this).css({ background: open ? '#ddd' : '' })
+    })
     $('#chk_exp_overlay').on('change', function(){
         exp_overlay = this.checked
         this.blur()                                            // keyboard back to the scene
         exp_update_status()
         exp_redraw_windows()                                   // show / hide the kept runs at once, even paused
+        save_monitoring_prefs()
     })
     function exp_redraw_windows(){
         if (show_velocity_hist && typeof draw_velocity_hist === 'function'){ draw_velocity_hist() }

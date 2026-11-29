@@ -769,43 +769,89 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
   window.show_wall_context_menu = function(wall, x, y){         // right-click on a box wall
         $('#ctx_obj_title').text('box wall — ' + (wall.name || ''))
         var $f = $('#ctx_obj_fields').empty()
-        opacity_row($f, wall)
-        if (wall.box_id !== undefined){                          // actions on the whole box
-              bool_row($f, 'movable (déplaçable)', function(){ return !!wall.movable }, function(v){ set_box_movable(wall, v) })
-              num_row($f, 'box length (x)', function(){ return Math.round(box_size(wall).x) }, function(v){ if (v > 0){ set_box_size(wall, { x: v }) } })
-              num_row($f, 'box width (y)',  function(){ return Math.round(box_size(wall).y) }, function(v){ if (v > 0){ set_box_size(wall, { y: v }) } })
-              num_row($f, 'box height', function(){ return Math.round(wall.height) }, function(v){ if (v > 0){ set_box_height(wall, v) } })
-              var $rowb = $('<div style="margin:6px 0; display:flex; gap:6px; align-items:center">')
-              var $btn = $('<button type="button" style="cursor:pointer">add balls</button>')
-              var $cnt = $('<input type="number" min="1" value="30" style="width:56px">')
-              $cnt.on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
-              // Balls inside the box now: counted at opening, after "add balls", and every half
-              // second while the menu stays open on this box (they move, they escape over the walls).
-              var $inside = $('<span style="color:#555; white-space:nowrap" title="balls inside the box now">')
-              function show_inside(){ var n = count_balls_in_box(wall); $inside.text(n + ' inside') }
-              show_inside()
-              clearInterval(window._box_count_timer)
-              window._box_count_timer = setInterval(function(){
-                    if (!$inside.closest('body').length || !$('#obj_context_menu').is(':visible')){ clearInterval(window._box_count_timer); return }
-                    show_inside()
-              }, 500)
-              $btn.on('click', function(){ add_balls_in_box(wall, parseInt($cnt.val(), 10) || 0); show_inside() })
-              $rowb.append($btn).append($cnt).append($inside); $f.append($rowb)
-              var $rowl = $('<div style="margin:6px 0">')
-              var has = (box_lid_index(wall.box_id) >= 0)
-              var $lbtn = $('<button type="button" style="cursor:pointer">' + (has ? 'remove lid' : 'add lid') + '</button>')
-              $lbtn.on('click', function(){
-                    if (box_lid_index(wall.box_id) >= 0){ remove_lid(wall.box_id) } else { add_lid(wall) }
-                    show_wall_context_menu(wall, x, y)           // refreshes the button label
-              })
-              $rowl.append($lbtn); $f.append($rowl)
+        if (wall.box_id === undefined){                          // a lone wall: only its opacity
+              opacity_row($f, wall)
+              position_ctx(x, y, 220, 140)
+              return
         }
+        // Tabs: box (look, moving, lid) / dim (size) / balls (add, count, shuffle).
+        // The open tab is remembered: the lid button redraws the menu, and so does a new right-click.
+        var pane = ctx_tab_bar($f, [['box','box'], ['dim','dim'], ['balls','balls']])
+        $f.find('.ctx_tab_btn').on('click', function(){ window._wall_ctx_tab = $(this).attr('data-ctxtab') })
+        var $B = pane['box'], $D = pane['dim'], $L = pane['balls']
+
+        // --- box: opacity, movable, lid, group coloring ---
+        opacity_row($B, wall)
+        bool_row($B, 'movable (déplaçable)', function(){ return !!wall.movable }, function(v){ set_box_movable(wall, v) })
+        var $rowl = $('<div style="margin:6px 0">')
+        var has = (box_lid_index(wall.box_id) >= 0)
+        var $lbtn = $('<button type="button" style="cursor:pointer">' + (has ? 'remove lid' : 'add lid') + '</button>')
+        $lbtn.on('click', function(){
+              if (box_lid_index(wall.box_id) >= 0){ remove_lid(wall.box_id) } else { add_lid(wall) }
+              show_wall_context_menu(wall, x, y)                 // refreshes the button label
+        })
+        $rowl.append($lbtn); $B.append($rowl)
         if (wall.group_id !== undefined){                        // wall member of a persistent group: show/hide its coloring
-              bool_row($f, 'coloration groupe',
+              bool_row($B, 'coloration groupe',
                     function(){ return !!group_highlighted[wall.group_id] },
                     function(v){ if (typeof highlight_group === 'function'){ highlight_group(wall.group_id, v) } })
         }
-        position_ctx(x, y, 220, 320)
+
+        // --- dim: length, width, height ---
+        num_row($D, 'box length (x)', function(){ return Math.round(box_size(wall).x) }, function(v){ if (v > 0){ set_box_size(wall, { x: v }) } })
+        num_row($D, 'box width (y)',  function(){ return Math.round(box_size(wall).y) }, function(v){ if (v > 0){ set_box_size(wall, { y: v }) } })
+        num_row($D, 'box height', function(){ return Math.round(wall.height) }, function(v){ if (v > 0){ set_box_height(wall, v) } })
+
+        // --- balls: add balls (+ count inside), shuffle the balls of a colour ---
+        var stop = function(e){ e.stopPropagation() }
+        var $rowb = $('<div style="margin:6px 0; display:flex; gap:6px; align-items:center">')
+        var $btn = $('<button type="button" style="cursor:pointer">add balls</button>')
+        var $cnt = $('<input type="number" min="1" value="30" style="width:56px">')
+        $cnt.on('keydown keypress keyup mousedown mousemove mouseup dblclick', stop)
+        // Balls inside the box now: counted at opening, after an action, and every half
+        // second while the menu stays open on this box (they move, they escape over the walls).
+        var $inside = $('<span style="color:#555; white-space:nowrap" title="balls inside the box now">')
+        $rowb.append($btn).append($cnt).append($inside); $L.append($rowb)
+
+        var $rows = $('<div style="margin:10px 0 4px; padding-top:8px; border-top:1px solid #ddd; display:flex; gap:6px; align-items:center; flex-wrap:wrap">')
+        var $col = $('<select style="max-width:130px" title="the balls to scatter">')
+        var $sh = $('<button type="button" style="cursor:pointer" title="scatter these balls at random in the box, without overlaps, to make their distribution homogeneous (speeds kept)">shuffle</button>')
+        var $msg = $('<div style="color:#777; font-size:11px; margin-top:2px; width:100%">')
+        $col.on('keydown keypress keyup mousedown mousemove mouseup dblclick', stop)
+        $rows.append($col).append($sh).append($msg); $L.append($rows)
+        function fill_colors(){                                   // the colours present in the box, with their counts
+              var keep = $col.val()
+              var cols = box_ball_colors(wall), total = 0
+              cols.forEach(function(c){ total += c.n })
+              $col.empty().append($('<option value="all">').text('all colours (' + total + ')'))
+              cols.forEach(function(c){
+                    $col.append($('<option>').val(c.hex).text('■ ' + c.n).css('color', c.hex))
+              })
+              if (keep && $col.find('option[value="' + keep + '"]').length){ $col.val(keep) }
+              var h = $col.val(); $col.css('color', h === 'all' ? '' : h)
+        }
+        $col.on('change', function(){ var h = $col.val(); $col.css('color', h === 'all' ? '' : h) })
+        var last_n = -1
+        function show_inside(){
+              var n = count_balls_in_box(wall); $inside.text(n + ' inside')
+              if (n !== last_n){ last_n = n; if (!$col.is(':focus')){ fill_colors() } }   // not while its list is open
+        }
+        show_inside()
+        clearInterval(window._box_count_timer)
+        window._box_count_timer = setInterval(function(){
+              if (!$inside.closest('body').length || !$('#obj_context_menu').is(':visible')){ clearInterval(window._box_count_timer); return }
+              show_inside()
+        }, 500)
+        $btn.on('click', function(){ add_balls_in_box(wall, parseInt($cnt.val(), 10) || 0); show_inside() })
+        $sh.on('click', function(){
+              var n = shuffle_balls_in_box(wall, $col.val() || 'all')
+              $msg.text(n ? n + ' ball' + (n > 1 ? 's' : '') + ' scattered' : 'no ball to move')
+              show_inside()
+        })
+
+        var tab = window._wall_ctx_tab
+        if (tab && pane[tab]){ $f.find('.ctx_tab_btn[data-ctxtab="' + tab + '"]').click() }
+        position_ctx(x, y, 240, 260)
   }
   window.show_lid_context_menu = function(lid, x, y){           // right-click on a lid
         $('#ctx_obj_title').text('lid (couvercle)')

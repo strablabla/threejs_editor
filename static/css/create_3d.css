@@ -460,6 +460,7 @@ Panel scene
 .dyn_tab { padding-top: 6px; }
 /* Parameters panel: four tabs in the panel's width (Experiment would run past its edge) */
 .panel_interaction .dyn_tab_btn { padding: 6px 9px; letter-spacing: 0.04em; }
+.panel_interaction .dyn_tabs { padding-right: 20px; }   /* same gap after the last tab as before the first (panel margin + 10px) */
 
 /* Sous-onglets (Basic settings / Optimisation) : plus discrets que les onglets principaux */
 .dyn_subtabs {
@@ -501,8 +502,9 @@ Panel scene
 	margin-left:5px;
 	padding-left: 10px;
 	padding-top: 20px;
+	padding-bottom: 24px;         /* room under the last line ("deactivate the interactions" touched the edge) */
 	width: 400px;
-	height: 600px;
+	min-height: 600px;            /* grows with a longer tab instead of letting it spill out of the white */
 	background-color:#fff;
 	z-index: 9999;
 	opacity: 1;

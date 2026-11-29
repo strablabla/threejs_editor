@@ -163,10 +163,12 @@
     $('#ground_size_x_input, #ground_size_y_input').on('change', function(){
          set_ground_size(parseFloat($('#ground_size_x_input').val()), parseFloat($('#ground_size_y_input').val()))
          refresh_ground_fields()                  // an invalid value comes back as the default
+         if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }   // into the working state: survives a page reload
     })
     $('#ground_size_reset').on('click', function(){
          set_ground_size(GROUND_DEFAULT_SIZE, GROUND_DEFAULT_SIZE)
          refresh_ground_fields()
+         if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
     })
 
     function autosize_scene_name(){               // the Current-Scene input grows/shrinks with the name length

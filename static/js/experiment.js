@@ -80,8 +80,10 @@ function exp_longest_t(){
 
 function exp_restore(){                                   // back to the state kept at Start
       var data = JSON.parse(exp_state.snapshot)
+      var gx = ground_size_x, gy = ground_size_y          // the ground as it is now (it may have been resized during the runs)
       clear_scene_local()
       load_scene(data)
+      set_ground_size(gx, gy)                             // the snapshot has no _dynamics: load_scene put the default ground back
       if (random_initial_speed && typeof reinitialize_speeds === 'function'){ reinitialize_speeds() }
       sim_time = 0                                        // the plots' clock restarts with the run
       traj_t = []
@@ -117,7 +119,7 @@ function experiment_stop(message){
 
 function experiment_tick(){                               // each frame, after sim_time advances
       if (!exp_state){ return }
-      if (sim_time >= exp_duration){
+      if (exp_duration > 0 && sim_time >= exp_duration){
             exp_capture()
             if (exp_state.run >= exp_repeats){
                   var n = exp_runs.length
