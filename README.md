@@ -655,20 +655,24 @@ vice versa. Runs are **decimated** and bounded (~15 most recent per scene).
 - **Save as** *(name)* → freezes the scene into `static/scenes/<name>.json`. **Named
   scenes are written ONLY on explicit save** (not by the auto-save), so
   reloading a named scene yields **exactly the saved state**.
-- **💾 Save as** *(name)* archives; **⤓ Load** reloads the scene **selected in the
-  dropdown** (frozen state); **✏️ Rename** renames it; **❌ remove** deletes it —
-  buttons with **icons + tooltips**. When the panel opens, the list **positions on
-  the current scene**.
+- **Right-click on the current scene's name** opens its menu: **Save as…** *(name)*
+  archives it, **Rename…** renames it (named scenes only), **Clear the scene**
+  empties it. **⤓ Load** reloads the scene **selected in the dropdown** (frozen state).
+  **Right-click on a scene of the dropdown**: the black **✕** across from its name
+  removes it (with its report), **Renommer…** renames it, and it can be moved to a
+  folder. When the panel opens, the list **positions on the current scene**.
 - The **💾 icon of the navbar** (between ↻ and 📝) re-saves the **current** scene under
   **its own name**, without going through this panel: same effect as *Save as* with the
   existing name, so the **report stays bound** to it (no copy). If the scene has no name yet,
   it asks for one.
-- **✏️ Rename** asks for a **new name** for the selected scene and renames the file
+- **Rename** asks for a **new name** for the scene and renames the file
   server-side (refused if the name **already exists**, so as not to overwrite another scene).
   The **undo/redo history** (indexed by name) is **migrated** to the new name, and if it's
   the **current scene** being renamed, the name is updated everywhere (field, navbar, list).
-- **New scene** → archives the current scene (if named) then starts empty.
-- **Clear** (tooltip *clear the scene*) → empties the editor.
+- **Create scene** (green, at the bottom of the panel) → archives the current scene (if
+  named) then starts empty.
+- **Clear the scene** (right-click on the current scene's name) → empties the editor
+  (after a confirmation); the saved file of a named scene is kept.
 - **Quit** is now the **⏻** icon in the navbar (no longer in this panel).
 
 ### Virtual-folder organization

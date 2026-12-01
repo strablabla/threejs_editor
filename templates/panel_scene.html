@@ -37,6 +37,8 @@
       .scene-ctx-del:hover { background:#fdecea; color:#c0392b; }
       .scene-ctx-item { padding:5px 14px; cursor:pointer; white-space:nowrap; }
       .scene-ctx-item:hover { background:#e8f0fe; }
+      .scene-ctx-icon { display:inline-block; width:15px; height:15px; margin-right:8px; vertical-align:-3px; color:#000; }
+      .scene-ctx-icon svg { display:block; }
       .scene-ctx-danger:hover { background:#fdecea; }
       .scene-ctx-sep  { border-top:1px solid #eee; margin:4px 0; }
       /* Tooltip width cap (600px) moved to create_3d.css (.tooltip-inner) so it applies globally */
@@ -76,23 +78,15 @@
 
           <!-- Tabs -->
           <div class="dyn_tabs">
-            <button type="button" class="dyn_tab_btn active" data-tab="tab_handle_scenes">handle scenes</button>
+            <button type="button" class="dyn_tab_btn active" data-tab="tab_handle_scenes">All Scenes</button>
             <button type="button" class="dyn_tab_btn" data-tab="tab_scene_params">parameters</button>
           </div>
 
-          <!-- ===== Page: handle scenes ===== -->
+          <!-- ===== Page: All Scenes ===== -->
           <div id="tab_handle_scenes" class="dyn_tab">
           <div style="margin-left:-20px">   <!-- top part shifted 20px to the left -->
-          <div  class="help" >
-                  <button id="new_scene"     type="button" class="btn btn-primary" data-toggle="tooltip" title="Start a blank scene (archives the current one first if it is named)"> New scene </button>
-          </div> <br>
-          <div  class="help" > <span style="font-size:0.75em"> Current Scene: </span> </div>
-          <div  class="help" >
-                  <input  value="" placeholder="(unnamed)" size=6 id="scene_name" readonly data-toggle="tooltip" title="Name is set via Save as / Rename" style="font-size:0.75em; max-width:340px; background:#f2f2f2; color:#555; cursor:default; border:none">
-          </div>
-          <div  class="help" style="margin-top:5px">
-                  <button id="save_as_scene" type="button" class="btn btn-default" data-toggle="tooltip" title="Save as">💾</button>
-                  <button id="rename_scene" type="button" class="btn btn-default" data-toggle="tooltip" title="Rename">✏️</button>
+          <div  class="help" id="scene_name_row" style="white-space:nowrap">   <!-- the current scene's name, aligned on the rest of the panel -->
+                  <input  value="" placeholder="(unnamed)" size=6 id="scene_name" readonly data-toggle="tooltip" title="Current scene · right-click: Save as, Rename, Clear" style="padding:0; font-size:0.75em; font-weight:bold; max-width:340px; background:transparent; color:#333; cursor:context-menu; border:none; outline:none">
           </div> <br>
           <div  class="help" > <span style="font-size:0.75em"> Scenes : </span>
                   <span id="scene_view_toggle" style="font-size:0.9em; margin-left:6px; user-select:none">
@@ -113,13 +107,14 @@
                         style="max-height:60vh; overflow-y:auto; overflow-x:hidden"></ul>
                   </div>
                   <button id="load_scene"   type="button" class="btn btn-warning" data-toggle="tooltip" title="Load">⤓</button>
-                  <button id="delete_scene" type="button" class="btn btn-default" style="background:#ffc0cb" data-toggle="tooltip" title="Remove">❌</button>
-                  <button id="clear_scene"  type="button" class="btn btn-default" data-toggle="tooltip" title="clear the scene"> Clear </button>
           </div>
           <div  class="help" style="margin-top:6px; white-space:nowrap">
                   <button id="export_scenes" type="button" class="btn btn-default" data-toggle="tooltip" title="Export experiments (one or several) to a .zip file: scenes, reports, textures">⇪ Export…</button>
                   <button id="import_scenes" type="button" class="btn btn-default" data-toggle="tooltip" title="Import experiments from a .zip file made by Export">⇩ Import…</button>
                   <input id="import_scenes_file" type="file" accept=".zip,application/zip" style="display:none">
+          </div> <br>
+          <div  class="help" >
+                  <button id="new_scene"     type="button" class="btn btn-success" data-toggle="tooltip" title="Start a blank scene (archives the current one first if it is named)"> Create scene </button>
           </div> <br>
           </div>
           </div>
@@ -251,9 +246,9 @@
          emit_infos_scene()                       // save the empty scene -> a refresh stays empty
     }
 
-    $('#clear_scene').click(function(){
+    function confirm_clear_scene(){
          bs_confirm('Clear scene', 'Clear the whole scene? (irreversible)', function(){ clear_scene() }, 'btn-danger', 'Clear')
-    })
+    }
 
     function new_scene(){
          archive_scene($('#scene_name').val())    // 2nd role: archive the current scene (if it has a name)
@@ -267,12 +262,12 @@
     }
 
     $('#new_scene').click(function(){
-         bs_confirm('New scene', 'The current scene will be saved if it has a name. Continue?', function(){ new_scene() })
+         bs_confirm('Create scene','The current scene will be saved if it has a name. Continue?', function(){ new_scene() })
     })
 
-    $('#save_as_scene').click(function(){         // clone: saves the current scene under a new name
+    function save_as_scene(){                     // clone: saves the current scene under a new name
          bs_prompt('Save as', 'Scene name:', $('#scene_name').val(), function(name){ archive_scene(name) })
-    })
+    }
 
     var selected_scene = null
 
@@ -575,6 +570,14 @@
     })
 
     // ---- Custom right-click menu for the scene tree ----------------------------
+    // Black line icons (emoji are always in colour): floppy disk, pencil, broom.
+    var _svg = function(body){ return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" ' +
+                                      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>' }
+    var SCENE_ICONS = {
+         save:   _svg('<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="8"/>'),
+         rename: _svg('<path d="M17 3l4 4L8 20H4v-4z"/><path d="M14 6l4 4"/>'),
+         clear:  _svg('<path d="M20 3l-8.5 8.5"/><path d="M11.5 11.5l3 3"/><path d="M9.5 10.5l4 4-2.5 6.5H5l-1.5-1.5c2-1 3-3 6-9z"/><path d="M7 21l2-4"/><path d="M10 21l1.5-3"/>')
+    }
     var $scene_ctx = null
     function _close_scene_ctx(){ if ($scene_ctx){ $scene_ctx.remove(); $scene_ctx = null } }
     $(document).on('click', _close_scene_ctx)
@@ -583,8 +586,10 @@
     function _ctx_open(cx, cy, build){
          _close_scene_ctx()
          $scene_ctx = $('<div class="scene-ctx">')
-         build(function(label, fn, cls){
-               $scene_ctx.append($('<div class="scene-ctx-item">').addClass(cls||'').text(label)
+         build(function(label, fn, cls, icon){             // icon: an SVG string (SCENE_ICONS), drawn before the label
+               var $it = $('<div class="scene-ctx-item">').addClass(cls||'').text(label)
+               if (icon){ $it.prepend($('<span class="scene-ctx-icon">').html(icon)) }
+               $scene_ctx.append($it
                      .on('click', function(e){ e.stopPropagation(); _close_scene_ctx(); fn() }))
          }, function(text, onDelete){                       // header = name (+ optional black × to delete)
                var $h = $('<div class="scene-ctx-head">').append($('<span class="scene-ctx-name">').text(text))
@@ -605,6 +610,8 @@
          var name = $(this).attr('data-scene'), cur = $(this).attr('data-folder') || ''
          _ctx_open(e.clientX, e.clientY, function(item, head, sep){
                head(name, function(){ _delete_scene(name) })     // black × across from the name
+               item('Renommer…', function(){ rename_scene(name) }, '', SCENE_ICONS.rename)
+               sep()
                _all_folders.forEach(function(fp){ if (fp !== cur){ item('→ ' + fp, function(){ _move_scene(name, fp) }) } })
                if (_all_folders.length){ sep() }
                item('Ranger dans un nouveau dossier…', function(){
@@ -675,9 +682,8 @@
     }
     $('#save_scene_nav').click(save_current_scene)
 
-    $('#rename_scene').click(function(){          // renames the selected scene (server file)
-         if (!selected_scene){ return }
-         var old = selected_scene
+    function rename_scene(old){                   // renames the saved scene <old> (server file)
+         if (!old){ return }
          bs_prompt('Rename', 'New name for "' + old + '":', old, function(newname){
                newname = (newname || '').trim()
                if (!newname || newname === old){ return }
@@ -698,14 +704,29 @@
                             $('#scene_name').val(newname)
                             update_scene_name_display()
                       }
-                      selected_scene = newname
-                      $('#scene_dropdown_label').text(newname)
+                      if (selected_scene === old){
+                            selected_scene = newname
+                            $('#scene_dropdown_label').text(newname)
+                      }
                       populate_scene_list()          // refresh the dropdown list
                 })
                 .fail(function(xhr){
                       var msg = (xhr.responseJSON && xhr.responseJSON.error) || 'rename failed'
                       alert('Rename: ' + msg)         // e.g. « name already exists »
                 })
+         })
+    }
+
+    // Right-click on the current scene's name: Save as, Rename, Clear
+    $('#scene_name').on('contextmenu', function(e){
+         e.preventDefault(); e.stopPropagation()
+         var name = scene.name || ''
+         _ctx_open(e.clientX, e.clientY, function(item, head, sep){
+               head(name || '(unnamed)')
+               item('Save as…', save_as_scene, '', SCENE_ICONS.save)
+               if (name){ item('Rename…', function(){ rename_scene(name) }, '', SCENE_ICONS.rename) }   // an unnamed scene has no file to rename
+               sep()
+               item('Clear the scene', confirm_clear_scene, 'scene-ctx-danger', SCENE_ICONS.clear)
          })
     })
 
@@ -723,11 +744,6 @@
          }, 'btn-danger', 'remove', reopen)
     }
 
-    $('#delete_scene').click(function(){          // deletes the selected scene (server file)
-         if (!selected_scene){ return }
-         _delete_scene(selected_scene)
-    })
-
     $('#quit_app').click(function(){              // stops the server and tries to close the tab
          bs_confirm('Quit', 'Stop the server and close the page?', function(){
                $.ajax({ url: '/shutdown', method: 'POST' }).always(function(){
@@ -737,7 +753,7 @@
          }, 'btn-danger', 'Quit')
     })
 
-    function size_scene_dropdown(){               // scenes select = TWICE the width of the New scene button
+    function size_scene_dropdown(){               // scenes select = TWICE the width of the Create scene button
          var w = $('#new_scene').outerWidth()
          if (w > 0){ $('#scene_dropdown_btn').css('width', Math.round(2 * w) + 'px') }
     }
