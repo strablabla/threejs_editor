@@ -191,6 +191,10 @@ the distance between the two points and of width `track_width` (40).
 `x` animation (start / pause / resume) · `d` delete · `r` rotation ·
 `p` multi-selection · `h` horizontal plane · `i` object info · `k` camera position ·
 `u` link two objects with a spring · up/down arrows to move up/down.
+**Double-click an object** → a green **vertical plane** appears through it, facing the camera:
+drag the object in it (height and sideways, as many times as wanted; grabbing it again turns
+the plane towards the current camera). **Esc**, a second double-click or a click in the void
+exits.
 **Ctrl+Z** undo · **Ctrl+Y** (or **Ctrl+Shift+Z**) redo.
 **Ctrl+C** copy · **Ctrl+V** paste (see *Copy / paste* below).
 **Ctrl+Shift+D** debug panel (the server's terminal, the page's console).
@@ -275,7 +279,10 @@ dragging).
 - **`trajectory`**: tracks this ball's trajectory (see *Trajectories & MSD*).
 - **Right-click on an elastic** → menu of its **stiffness (`stiffness`)**. Each elastic
   has its **own stiffness** (falls back to `harmonic_const`), so a ball linked by two
-  elastics can have **two different stiffnesses**.
+  elastics can have **two different stiffnesses**. The same menu sets its **equilibrium
+  length** (`rest_length`, the length at which it neither pulls nor pushes; default
+  `lenght_spring` = 150), typed in, or taken from its **current length** with the
+  **set equilibrium length** button. Both are saved with the scene.
 - **Right-click on a box wall** → **“box wall”** menu, in three tabs (the open tab is
   remembered):
   - **box**: `opacity` (of the wall), **movable** (allows/blocks moving the box),

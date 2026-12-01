@@ -222,8 +222,9 @@ function hide_show_keys(){
             { title:'History', rows:[
                   {k:['Ctrl','Z'], d:'undo'}, {k:['Ctrl','Y'], d:'redo'} ]},
             { title:'Mouse', rows:[
+                  {k:['double-click'], d:'object → move in a vertical plane (Esc: exit)'},
                   {k:['right-click'], d:'green object → edit attributes'},
-                  {k:['right-click'], d:'elastic → edit stiffness'} ]}
+                  {k:['right-click'], d:'elastic → stiffness, equilibrium length'} ]}
       ]
 
       var inner = '<div class="pk_grid">'

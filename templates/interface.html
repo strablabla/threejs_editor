@@ -277,6 +277,7 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
         $inp.on('input change', function(){ var v = parseFloat($inp.val()); if (!isNaN(v)){ set(v) } })
         $inp.on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
         $row.append($inp); $f.append($row)
+        return $inp
   }
   function tissue_ctx_rows($T, obj){
         /*
@@ -661,7 +662,24 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
         num_row($f, 'stiffness',
               function(){ return (pair.k_spring !== undefined) ? pair.k_spring : harmonic_const },
               function(v){ pair.k_spring = v })                  // stiffness of THIS elastic only
-        var mw = 210, mh = 110
+        // Equilibrium (rest) length: the length at which this elastic neither pulls nor pushes.
+        var $l0 = num_row($f, 'equilibrium length',
+              function(){ return Math.round((pair.rest_length !== undefined) ? pair.rest_length : lenght_spring) },
+              function(v){ if (v > 0){ pair.rest_length = v } })
+        var cur_len = function(){ return (pair[0] && pair[1]) ? pair[0].position.distanceTo(pair[1].position) : 0 }
+        var $btn = $('<button type="button" class="btn btn-default btn-xs" style="width:100%; margin-top:4px">')
+              .text('set equilibrium length')
+              .attr('title', 'Take the current length (' + Math.round(cur_len()) + ') as the equilibrium length: no pull, no push as it is now')
+              .on('mousedown', function(e){ e.stopPropagation() })
+              .on('click', function(e){
+                    e.stopPropagation()
+                    var l = cur_len()
+                    if (!(l > 0)){ return }
+                    pair.rest_length = l
+                    $l0.val(Math.round(l))
+              })
+        $f.append($btn)
+        var mw = 210, mh = 170
         if (x + mw > $(window).width()){ x = $(window).width() - mw }
         if (y + mh > $(window).height()){ y = $(window).height() - mh }
         $('#obj_context_menu').css({ left: x + 'px', top: y + 'px' }).show()
