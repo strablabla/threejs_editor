@@ -790,6 +790,35 @@ or keep a copy, as one `.zip` file.
 The work is done by `scene_archive.py` (routes `/export_scenes`, `/import_scenes/preview`,
 `/import_scenes/commit`). The undo/redo history stays in the browser: it does not travel.
 
+### Export as a web page
+
+**Right-click on the current scene's name → Export as web page** downloads the scene
+as it is **now** as one **self-contained `.html` file** (about 2.5 to 3 MB): three.js, the
+code of the editor, the scene and its textures are all inside it. It needs **no server
+and no internet**: it opens from the disk with a double-click, or goes on any web site,
+as is or in a page:
+
+```html
+<iframe src="my_scene.html" width="900" height="560"></iframe>
+```
+
+The page is the editor itself in **player mode** (`static/js/player.js`):
+
+- **the physics** runs as in the editor; the bar at the top left **starts / pauses** it
+  (or the **space** key) and **starts the scene over** (↺);
+- **the Parameters panel** works: the visitor can change gravity, springs, initial speeds,
+  turn the monitoring graphs on or off, run an Experiment;
+- **what was shown when exporting comes back**: the camera, the monitoring graphs, the
+  Parameters panel (open, on the same tab, if it was open just before opening the Scene
+  panel to export) and the physics running or paused;
+- **editing is off**: no creating, dragging, deleting, right-click menus or keyboard
+  shortcuts; the mouse moves the camera.
+
+Not available there, since they need the server: saving, reports, and the Python fit of
+the altitude profile. The work is done by `web_export.py` (route `/export_web`), which
+renders `create_3d.html` with `player=True` and writes into it every script, style sheet,
+font and texture it uses.
+
 ### Undo / redo (Ctrl+Z / Ctrl+Y)
 Every committed change (mouse release) records a **snapshot** of the scene.
 **Ctrl+Z** goes back, **Ctrl+Y** (or **Ctrl+Shift+Z**) goes forward. The history is
@@ -874,6 +903,7 @@ The **3D direction arrows** (there's no more *Views* panel):
 | `/report/<name>` *(GET / POST)* | a scene's report: `{md, figs, seq, descr, library}` (text + figures + **dated curve library**) |
 | `/reports` | `{ name : description }` to fill the tooltips of the scene list |
 | `/report_delete/<name>`, `/report_rename`, `/report_copy` | delete / rename / copy a report (follow the scene) |
+| `/export_web` *(POST `{scene, ui}`)* | the scene as one self-contained `.html` page, in player mode (`web_export.py`) |
 | `/export_scenes` *(POST `{names}`)* | the experiments as one `.zip`: `manifest.json`, `scenes/`, `reports/`, `upload/` (`scene_archive.py`) |
 | `/import_scenes/preview` *(POST, file)* | reads an export, answers its experiments, the names taken here (exactly or nearly) and a free name for each |
 | `/import_scenes/commit` *(POST `{token, choices}`)* | imports: each one under a name, in place of the one here, or skipped |
@@ -952,6 +982,7 @@ animate()                              render loop (requestAnimationFrame)
 | `static/img/app_icon.svg`, `app_icon.png` | App icon (desktop shortcut) |
 | `run.py` | Flask + SocketIO server (page, scene routes, upload, shutdown) + auto browser opening |
 | `scene_archive.py` | Export / import of experiments as `.zip` files (scenes, reports, textures) |
+| `web_export.py` | Export of a scene as a self-contained web page (editor in player mode, `static/js/player.js`) |
 | `templates/create_3d.html` | Main page; includes all the JS modules |
 | `templates/main_menus.html`, `panel_*.html`, `interface.html` | Menu bar + panels + in-house Bootstrap dialog |
 | `static/js/init_scene.js` | Scene build, save/load (`get_scene_data`, `load_scene`) |
