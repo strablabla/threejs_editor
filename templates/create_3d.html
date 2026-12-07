@@ -10,11 +10,20 @@
 		<link rel="stylesheet" href="/static/css/style.css"> <!-- Resource style -->
 
 		<link rel="stylesheet" href="/static/css/create_3d.css"> <!-- create_3d styles -->
-    <script src="/static/vendor/socket.io-1.3.5.min.js"></script> <!-- socket.io -->
+    {% if not player %}<script src="/static/vendor/socket.io-1.3.5.min.js"></script>{% endif %} <!-- socket.io -->
 		<script src="/static/vendor/moment-2.24.0.min.js"></script> 	<!-- time -->
 
 		{% include 'jquery.html' %}
 		{% include 'three.html' %}
+		{% if player %}
+		<!-- Exported page (web_export.py): the scene, its textures, and the player mode. -->
+		<script>var PLAYER = {{ player_json|safe }}</script>
+		<script src="/static/js/player.js"></script>
+		<style>
+		  .navig .menu:not(#interaction):not(.player_btn), #quit_app, #active_obj_navbar { display: none !important; }
+		  .player_btn { font-size: 1.5em; line-height: 1; text-align: center; cursor: pointer; }
+		</style>
+		{% endif %}
 		{% include 'object.html' %}
 		{% include 'dependencies_interact.html' %}
 		{% include 'bootstrap.html' %}
@@ -48,7 +57,11 @@
 		//------------------------- Socket communication
 
 		namespace = '/pos'; // change to an empty string to use the global namespace
+		{% if player %}
+		var socket = player_socket();   // no server: the scene comes from the page
+		{% else %}
 		var socket = io.connect('http://' + document.domain + ':' + location.port + namespace);
+		{% endif %}
 
 		init();
 		animate();
@@ -72,7 +85,7 @@
 		{% include 'interface.html' %}
 
 		<!-- Says so on the page when the server has stopped (static/server_status.js). -->
-		<script src="/static/server_status.js" data-app="threejs_editor" data-namespace="/pos"></script>
+		{% if not player %}<script src="/static/server_status.js" data-app="threejs_editor" data-namespace="/pos"></script>{% endif %}
 
 
 		</body>
