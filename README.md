@@ -253,7 +253,10 @@ dragging).
 - **Right-click on an object** → **context menu** of its attributes **editable
   live**, organized into **three tabs**:
   - **Attributes**: `mass`, `opacity`, **`color`**, `radius` (spheres);
-  - **Dynamics**: **`vx` / `vy` / `vz`** (velocity components), `friction`, `radius_interact`;
+  - **Dynamics**: two sub-tabs, **Speed** — **`vx` / `vy` / `vz`** (velocity components), each
+    with a **`0`** button that zeroes it — and **Positions** — **`x` / `y` / `z`** typed by hand
+    (this object only, even with « all » checked: one value for a whole color would pile the
+    balls up); below them, `friction` and `radius_interact`;
   - **Miscellaneous**: `magnet`, `blocked`, **`trajectory`** (+ *group coloring* if the object
     belongs to a persistent group).
 

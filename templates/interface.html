@@ -270,12 +270,19 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
 
 <script>
 (function(){
-  function num_row($f, label, get, set){
+  function num_row($f, label, get, set, opts){
+        // opts.zero: a « 0 » button in front of the field, which sets the value to 0 at once
         var $row = $('<div style="margin:4px 0; display:flex; justify-content:space-between; align-items:center">')
         $row.append($('<span>').text(label))
         var $inp = $('<input type="number" step="any" style="width:80px">').val(get())
         $inp.on('input change', function(){ var v = parseFloat($inp.val()); if (!isNaN(v)){ set(v) } })
         $inp.on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
+        if (opts && opts.zero){
+              var $zero = $('<button type="button" title="set to 0" style="cursor:pointer; font-family:inherit; font-size:10px; padding:0 5px; margin-left:auto; margin-right:4px">0</button>')
+              $zero.on('mousedown mouseup', function(e){ e.stopPropagation() })
+                   .on('click', function(e){ e.stopPropagation(); $inp.val(0); set(0) })
+              $row.append($zero)
+        }
         $row.append($inp); $f.append($row)
         return $inp
   }
@@ -543,8 +550,9 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
                     $(this).css({ 'border-bottom':on?'2px solid #2e7d32':'2px solid transparent',
                                   'font-weight':on?'bold':'normal', color:on?'#2e7d32':'#555' })
               })
-              $f.find('.ctx_tab_pane').hide()
-              $f.find('.ctx_tab_pane[data-ctxtab="'+tab+'"]').show()
+              // only THIS bar's panes: a bar nested in a pane (Dynamics > Speed / Positions)
+              // must not hide the panes of the bar above it, nor the reverse
+              tabs.forEach(function(t){ pane[t[0]].toggle(t[0] === tab) })
         })
         $f.append($bar)
         tabs.forEach(function(t){ $f.append(pane[t[0]]) })
@@ -624,12 +632,25 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
         if (BOXY_TYPES.indexOf(obj.type) >= 0){ rotz_row($A, obj, applyAll) }     // cube/slab: rotation around the vertical
         if (RESIZABLE_TYPES.indexOf(obj.type) >= 0){ dims_rows($A, obj, applyAll) }   // wall/block: length, height, thickness
 
-        // --- Dynamics: velocity (vx/vy/vz), friction, radius_interact ---
+        // --- Dynamics: sub-tabs Speed (vx/vy/vz, each with a « 0 » button) and Positions
+        //     (x/y/z typed by hand), then friction and radius_interact, common to both ---
+        var dtabs = obj.speed ? [['d_speed','Speed'], ['d_pos','Positions']] : [['d_pos','Positions']]
+        var $Dsub = $('<div style="margin-bottom:8px">'); $D.append($Dsub)
+        var dpane = ctx_tab_bar($Dsub, dtabs)
         if (obj.speed){                                        // velocity (components) — moving objects
-              num_row($D, 'vx',        function(){ return obj.speed.x },          function(v){ applyAll(function(t){ t.speed.x = v }) })
-              num_row($D, 'vy',        function(){ return obj.speed.y },          function(v){ applyAll(function(t){ t.speed.y = v }) })
-              num_row($D, 'vz',        function(){ return obj.speed.z },          function(v){ applyAll(function(t){ t.speed.z = v }) })
+              var $S = dpane['d_speed']
+              num_row($S, 'vx', function(){ return obj.speed.x }, function(v){ applyAll(function(t){ t.speed.x = v }) }, { zero:true })
+              num_row($S, 'vy', function(){ return obj.speed.y }, function(v){ applyAll(function(t){ t.speed.y = v }) }, { zero:true })
+              num_row($S, 'vz', function(){ return obj.speed.z }, function(v){ applyAll(function(t){ t.speed.z = v }) }, { zero:true })
         }
+        // Position of THIS object only, whatever « all » says: the same x for a whole color
+        // would pile the balls up. Persisted (pos.json) once the value is validated.
+        ;['x','y','z'].forEach(function(c){
+              var $p = num_row(dpane['d_pos'], c,
+                    function(){ return Math.round(obj.position[c]*100)/100 },
+                    function(v){ obj.position[c] = v })
+              $p.on('change', function(){ if (typeof emit_infos_scene === 'function'){ emit_infos_scene() } })
+        })
         num_row($D, 'friction',        function(){ return obj.friction },         function(v){ applyAll(function(t){ t.friction = v }) })
         if (RESIZABLE_TYPES.indexOf(obj.type) < 0){                               // meaningless on a static wall/block
               num_row($D, 'radius_interact', function(){ return obj.radius_interact },  function(v){ applyAll(function(t){ t.radius_interact = v }) })
