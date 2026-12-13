@@ -129,7 +129,7 @@ function random_speed_chose_xyz(obj, list_coord){
 function speed_target_objects(filter){
 
       /*
-      Balls the « Initial speeds » tab acts on: the dynamic balls, restricted to the
+      Balls the « Initialisation » tab acts on: the dynamic balls, restricted to the
       color chosen in the tab (speed_color_filter = 'all' -> all of them).
       Lets each population be given its own velocity distribution (e.g. a hot red gas
       inside a cold blue one) instead of re-drawing the whole scene every time.
@@ -152,7 +152,7 @@ function reinitialize_speeds(){
 
       /*
       Reassigns the velocity of the TARGETED balls (see speed_target_objects: all, or one
-      color) according to the current Initial speeds parameters (Random, Strength, z
+      color) according to the current Initialisation > Speed parameters (Random, Strength, z
       component). Lets a simulation be restarted « from scratch » at any time without
       recreating the scene. If « Random » is unchecked (or Strength = 0), they start again at rest.
       */
@@ -170,7 +170,7 @@ function flatten_z(){
 
       /*
       Projects the TARGETED balls (see speed_target_objects) onto the horizontal plane
-      z = flatten_z_level (set in the Initial speeds tab, 0 by default) and cancels their
+      z = flatten_z_level (set in Initialisation > Positions, 0 by default) and cancels their
       z velocity. Cleans up a scene whose z positions have drifted: in pure 3D,
       a coplanar cloud stays coplanar (collision normal with no z component), so the gas
       becomes perfectly planar again without any special « mode ».
@@ -187,6 +187,36 @@ function flatten_z(){
 
 }
 
+function initial_z(){
+
+      /*
+      Altitude of ONE ball according to the vertical distribution of Initialisation >
+      Positions: flatten_z_level for 'plane', drawn uniformly between flatten_z_level
+      (lower bound) and z_uniform_max for 'uniform'. Bounds given the wrong way round
+      are swapped. Used both by « apply » and by the creation of new balls.
+      */
+
+      var lo = (typeof flatten_z_level === 'number' && isFinite(flatten_z_level)) ? flatten_z_level : 0
+      if (typeof z_distrib === 'undefined' || z_distrib !== 'uniform'){ return lo }
+      var hi = (typeof z_uniform_max === 'number' && isFinite(z_uniform_max)) ? z_uniform_max : lo
+      if (hi < lo){ var t = lo; lo = hi; hi = t }
+      return lo + Math.random()*(hi - lo)
+
+}
+
+function distribute_z_uniform(){
+
+      /*
+      Gives the TARGETED balls (see speed_target_objects) an altitude drawn uniformly
+      between z min and z max (see initial_z). x, y and the velocities are kept. Only z
+      changes, so balls that did not overlap in x-y cannot start overlapping.
+      */
+
+      var a = speed_target_objects()
+      for (var i=0;i<a.length;i++){ a[i].position.z = initial_z() }
+
+}
+
 function make_new_sphere(){
 
       /*
@@ -194,6 +224,7 @@ function make_new_sphere(){
       */
 
       var [newname, interptsub] = random_name_mousepos()
+      interptsub.z = initial_z()                     // x, y under the mouse; z from Initialisation > Positions
       var sph = basic_sphere(newname,interptsub,{"x":0, "y":0, "z":0},color_sphere_default)
       random_speed_chose_xyz(sph, random_speed_z ? ['x','y','z'] : ['x','y'])   // add random speed (z optional)
       sph.magnet = false        // remove magnet
@@ -716,7 +747,7 @@ function bubble_fill(id, n){
             sph.magnet = false
             sph.gas_of = id                                  // so it can be emptied again
             sph.currentHex = color_gas_default
-            random_speed_chose_xyz(sph, random_speed_z ? ['x','y','z'] : ['x','y'])   // Initial speeds settings
+            random_speed_chose_xyz(sph, random_speed_z ? ['x','y','z'] : ['x','y'])   // Initialisation > Speed settings
             list_moving_objects.push(sph)
             placed.push(sph); made++
       }

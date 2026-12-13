@@ -503,7 +503,7 @@ Panel scene
 	padding-left: 10px;
 	padding-top: 20px;
 	padding-bottom: 24px;         /* room under the last line ("deactivate the interactions" touched the edge) */
-	width: 400px;
+	width: 440px;                 /* the four tabs (Interactions / Initialisation / Monitoring / Experiment) fit, with their right margin */
 	min-height: 600px;            /* grows with a longer tab instead of letting it spill out of the white */
 	background-color:#fff;
 	z-index: 9999;

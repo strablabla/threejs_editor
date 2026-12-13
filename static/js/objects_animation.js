@@ -1285,14 +1285,14 @@ function setup_velo_hist_handles(){
       cv.addEventListener('dblclick',   function(e){ e.stopPropagation(); reset_velocity_hist() })   // back to auto limits
 }
 
-//===================================================================== Previews (Initial speeds tab)
+//===================================================================== Previews (Initialisation tab)
 
 var PANEL_ANGLE_BINS = 24                                    // sectors of the angular rose (x-y)
 
 function draw_panel_speed_hist(){
 
       /*
-      Small histogram of the speed magnitudes embedded in the "Initial speeds" tab.
+      Small histogram of the speed magnitudes embedded in the Initialisation tab.
       Restricted to the balls the tab ACTS ON (color select): the preview must show what
       « reinitialize » is going to change, not the whole scene.
       */
@@ -1392,7 +1392,7 @@ function draw_panel_angle_hist(){
 
 }
 
-function draw_speed_panels(){                                 // the two previews of the Initial speeds tab
+function draw_speed_panels(){                                 // the two previews of the Initialisation tab
       draw_panel_speed_hist()
       draw_panel_angle_hist()
 }
@@ -1484,7 +1484,7 @@ function refresh_color_select(sel_id, objs, current){
       /*
       Populates a color select ("all" + one entry per color present among objs) and RETURNS
       the filter value to keep ('all' if the filtered color has disappeared from the scene).
-      Shared by the altitude histogram and the Initial speeds tab.
+      Shared by the altitude histogram and the Initialisation tab.
       The signature is essential: this runs each frame, and rebuilding the menu 60 times
       per second would make it impossible to open.
       */
@@ -1518,7 +1518,7 @@ function refresh_alt_color_options(){                         // altitude histog
       alt_color_filter = refresh_color_select('alt_color_sel', altitude_objects(), alt_color_filter)
 }
 
-function refresh_speed_color_options(){                       // Initial speeds: color acted upon
+function refresh_speed_color_options(){                       // Initialisation: color acted upon
       // speed_target_objects('all'): the list must offer EVERY color, including the ones the
       // current selection excludes — otherwise you could never come back to them.
       speed_color_filter = refresh_color_select('speed_color_sel', speed_target_objects('all'), speed_color_filter)

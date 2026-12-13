@@ -128,11 +128,13 @@ z_means_only = false        // z(t): show only the means ⟨z⟩ (hides the z(t)
 traj_color_sort = 'color'   // « suivre par couleur » listing: 'color' (compact grid) | 'mass' | 'v0' (one color per line, sorted, value shown)
 show_altitude_hist = false  // display of the number-of-particles vs altitude histogram (Monitoring)
 show_report = false         // display of the « Compte rendu » window (Monitoring) — editor + graph snapshots
-show_speeds = false         // 3D velocity arrows on each moving object (Initial speeds tab)
+show_speeds = false         // 3D velocity arrows on each moving object (Initialisation tab)
 alt_color_filter = 'all'    // altitude histogram: 'all' or '#rrggbb' — only counts objects of this color
 velo_color_filter = 'all'   // velocity histogram: 'all' or '#rrggbb' — only counts objects of this color
-speed_color_filter = 'all'  // Initial speeds: 'all' or '#rrggbb' — balls the tab acts on (reinit, flatten z, previews)
-flatten_z_level = 0         // Initial speeds: altitude of the plane « flatten z » projects onto (0 = ground plane)
+speed_color_filter = 'all'  // Initialisation: 'all' or '#rrggbb' — balls the tab acts on (reinit, flatten z, previews)
+flatten_z_level = 0         // Initialisation > Positions: altitude of the plane, and lower bound of the uniform distribution (0 = ground plane)
+z_distrib = 'plane'         // Initialisation > Positions: vertical distribution, 'plane' (all at flatten_z_level) | 'uniform'
+z_uniform_max = 200         // Initialisation > Positions: upper bound of the uniform distribution in z
                             // (the trajectory color checkboxes have no own state: they reflect
                             //  directly obj.track_trajectory, cf. refresh_traj_color_filters)
 traj_colors_open = true     // trajectories: expandable list of colors to track — expanded or collapsed
@@ -203,8 +205,8 @@ PERSISTED_DYNAMICS = [
       // selections INSIDE the monitoring windows
       'z_means_only', 'traj_color_sort', 'traj_colors_open', 'traj_modes_open',
       'alt_color_filter', 'velo_color_filter',
-      // Initial speeds tab
-      'speed_color_filter', 'flatten_z_level',
+      // Initialisation tab
+      'speed_color_filter', 'flatten_z_level', 'z_distrib', 'z_uniform_max',
       // Experiment tab
       'exp_duration', 'exp_repeats', 'exp_overlay',
       // Scene panel > Parameters

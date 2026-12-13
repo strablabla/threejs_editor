@@ -47,8 +47,9 @@ function get_box_bounds(walls){
 function add_balls_in_box(wall, count){
 
       /*
-      Adds 'count' balls at random positions INSIDE the box (z = 0 plane),
-      with the current initial velocity (Initial speeds).
+      Adds 'count' balls at random positions INSIDE the box, with the current initial
+      velocity (Initialisation > Speed) and altitude (Initialisation > Positions: on the
+      plane, or uniform between z min and z max).
       */
 
       var walls = get_box_walls(wall)
@@ -61,7 +62,7 @@ function add_balls_in_box(wall, count){
       for (var k=0;k<count;k++){
             var x = b.xmin + m + Math.random()*xspan
             var y = b.ymin + m + Math.random()*yspan
-            var sph = basic_sphere(random_name(), {"x":x, "y":y, "z":0}, {"x":0,"y":0,"z":0}, color_sphere_default)
+            var sph = basic_sphere(random_name(), {"x":x, "y":y, "z":initial_z()}, {"x":0,"y":0,"z":0}, color_sphere_default)
             random_speed_chose_xyz(sph, coords)
             sph.magnet = false
             list_moving_objects.push(sph)

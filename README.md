@@ -145,7 +145,7 @@ its icon** (with an arrow and a shadow), **one at a time**, and closes via its
 | 🎬 | **Scene** | name / save / load / clear scenes, export / import experiments (`.zip`); **parameters** tab: ground size |
 | 📦 | **Object** | creation-tool picker + default parameters |
 | 🔧 | **Tools** | distance, group properties, area stats |
-| ⚙️ | **Parameters** | live physics control — tabs **Interactions / Initial speeds / Monitoring / Experiment** |
+| ⚙️ | **Parameters** | live physics control — tabs **Interactions / Initialisation / Monitoring / Experiment** |
 | ↻ | **Reload** | reloads the current scene (without going through the Scene panel) |
 | 💾 | **Save** | saves the current scene **under its own name**, without opening any panel and without asking — the counterpart of the reload arrow. A scene with **no name yet** falls back to *Save as* (asks for one). Green **“saved”** confirmation |
 | 📝 | **Report** | opens the scene's report |
@@ -164,7 +164,8 @@ opens the Description panel** (the tooltip of the scene list).
    - the **Object** panel → **grid of clickable icons** (wall, cube, plane, pavement, track, box, sphere, string, no tool), one info bubble per icon; the chosen icon is highlighted;
    - the **keyboard**: `o` sphere · `e` chain · `n` wall · `w` box · `m` textured cube · `t` track (press = on, 2nd press = off; `b` cuts everything).
 2. **Click in the plane** to drop the object (the **box** is drawn in 2 clicks). Balls
-   are dropped **coplanar** (plane `z = 0`) and **pink** by default.
+   are dropped **coplanar** (plane `z = 0`) and **pink** by default; their altitude follows
+   the vertical distribution of *Parameters › Initialisation › Positions*.
 
 `TrackballControls`: rotate / zoom the view with the mouse.
 
@@ -361,7 +362,9 @@ Live settings in the **Parameters** panel, organized into **three tabs**:
   attraction via an **octree** (see *Performance*). An **approximation** tuned by θ (default 0.5);
   automatic fallback to exact below 64 bodies.
 
-**“Initial speeds” tab**
+**“Initialisation” tab** — **Apply to** (top) picks the balls it acts on: all, or one color.
+
+*Speed* sub-tab
 - **Random** + **Strength** — random **symmetric** starting velocity (centered on 0,
   near-Gaussian law) of adjustable intensity, injected **at the creation** of each ball
   (or start at 0 if unchecked / Strength = 0).
@@ -369,9 +372,17 @@ Live settings in the **Parameters** panel, organized into **three tabs**:
 - **reinitialize all** — reassigns the velocity of **all** balls according to the
   parameters above, to **restart a simulation from scratch** at any time (Random
   unchecked ⇒ all at rest). Doesn't touch positions.
-- **flatten z=0** — projects all balls onto the plane `z = 0` and sets `vz = 0`. Useful
-  to **clean up** a scene whose z positions have drifted and recover a **perfectly
-  planar gas** (which stays so afterwards, see above).
+
+*Positions* sub-tab — **vertical distribution**, then **apply**:
+- **plane** — projects the balls onto the plane `z` = the chosen level (0 = ground) and sets
+  `vz = 0`. Useful to **clean up** a scene whose z positions have drifted and recover a
+  **perfectly planar gas** (which stays so afterwards, see above).
+- **uniform in z** — draws each ball's altitude uniformly between **z min** (the plane's
+  level, 0 by default) and **z max**. x, y and the speeds are kept.
+
+New balls (a click in the plane, the balls added to a box) are placed with the same
+distribution. The clones added by changing a color's count keep following their own
+population (same span in z as it), so a population stacked on its own plane stays there.
 
 **“Monitoring” tab** — `energy graph` and `velocity histogram` checkboxes (see below).
 
@@ -609,7 +620,7 @@ with the scene and in the working state (a page reload keeps them). The duration
 set in the Scene panel. **▶ Start**:
 
 - keeps the scene **as it is at that moment**; each run starts again from it and lasts the
-  duration. With **Random** checked in *Initial speeds*, the speeds are **drawn again** for each
+  duration. With **Random** checked in *Initialisation › Speed*, the speeds are **drawn again** for each
   run (otherwise every run would be the same, the physics being deterministic);
 - at the end of each run, the **speeds** and **altitudes** of the moving objects are kept (with
   their colours, so the histograms' colour selects still apply), with the curves of the
@@ -752,7 +763,7 @@ both directions.
 carries its **physics configuration** — `Gravity`, `Springs`, `Object interaction (1/r²)`
 with its **Strength** (sign included), its **softening ε**, the **Fast collisions**
 (cell lists) option and the **Fast attraction** (Barnes-Hut + its **θ**) option, plus the
-**Initial speeds** parameters (`Random`, `Strength`, `z component`), the **height of the next
+**Initialisation** parameters (`Random`, `Strength`, `z component`, vertical distribution and its bounds), the **height of the next
 track segments** (`track_height`) — **and** the
 display toggles of **Monitoring** (`energy graph`, `velocity histogram`, `altitude histogram`,
 `trajectories`), plus the selections *inside* those windows (which plots, ⟨z⟩ only, the

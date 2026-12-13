@@ -9,7 +9,7 @@
           <!-- Tabs -->
           <div class="dyn_tabs">
             <button type="button" class="dyn_tab_btn active" data-tab="tab_interactions">Interactions</button>
-            <button type="button" class="dyn_tab_btn" data-tab="tab_speeds">Initial speeds</button>
+            <button type="button" class="dyn_tab_btn" data-tab="tab_init">Initialisation</button>
             <button type="button" class="dyn_tab_btn" data-tab="tab_monitoring">Monitoring</button>
             <button type="button" class="dyn_tab_btn" data-tab="tab_experiment">Experiment</button>
           </div>
@@ -92,15 +92,23 @@
 
           </div>
 
-          <!-- ===== Page: Initial speeds ===== -->
-          <div id="tab_speeds" class="dyn_tab" style="display:none">
+          <!-- ===== Page: Initialisation (sub-tabs Speed / Positions) ===== -->
+          <div id="tab_init" class="dyn_tab" style="display:none">
 
-            <!-- Which balls this tab acts on. Placed FIRST: everything below (reinit,
-                 flatten z, previews) applies to this selection only. -->
+            <!-- Which balls this tab acts on. Placed FIRST, above the sub-tabs: everything
+                 below (reinit, previews, vertical distribution) applies to this selection only. -->
             <div class="help"> <span> Apply to: </span>
               <select id="speed_color_sel" title="couleur des boules concernées par cet onglet ; « all » = toutes"
                       style="font-size:0.85em; cursor:pointer"><option value="all">all</option></select>
             </div><br>
+
+            <div class="dyn_subtabs">
+              <button type="button" class="dyn_subtab_btn active" data-subtab="sub_init_speed">Speed</button>
+              <button type="button" class="dyn_subtab_btn" data-subtab="sub_init_positions">Positions</button>
+            </div>
+
+            <!-- ----- Sub-page: Speed ----- -->
+            <div id="sub_init_speed" class="dyn_subtab">
 
             <div class="help">
               <label><input type="checkbox" id="chk_random_speed"> Random</label>
@@ -126,10 +134,6 @@
 
             <div class="help">
               <button type="button" id="btn_reinit_speeds" style="font-family:inherit; cursor:pointer; padding:3px 10px">reinitialize all</button>
-              &nbsp;
-              <button type="button" id="btn_flatten_z" style="font-family:inherit; cursor:pointer; padding:3px 10px" title="projette les boules sur le plan z choisi (gaz plan)">flatten z =</button>
-              <input type="number" id="flatten_z_input" step="1" style="width:60px; font-family:inherit; vertical-align:middle"
-                     title="altitude du plan d'alignement (0 = sol) ; Entrée pour rendre le clavier à la scène">
             </div>
 
             <hr style="margin:8px 0">
@@ -143,6 +147,38 @@
                 <div style="color:#888; margin-bottom:2px">angular (x-y)</div>
                 <canvas id="panel_angle_hist" width="130" height="130" style="background:#fafafa; border:1px solid #ddd"></canvas>
               </div>
+            </div>
+
+            </div>
+
+            <!-- ----- Sub-page: Positions ----- -->
+            <!-- Vertical distribution of the targeted balls: all on one plane (« flatten z »,
+                 the former behaviour) or uniform between z min and z max. z min is the plane's
+                 altitude (flatten_z_level), z max only exists in the uniform mode. -->
+            <div id="sub_init_positions" class="dyn_subtab" style="display:none">
+
+              <div class="help"> <span> Vertical distribution: </span>
+                <select id="z_distrib_sel" style="font-size:0.85em; cursor:pointer"
+                        title="plane: every ball at the same altitude · uniform: altitude drawn uniformly between z min and z max">
+                  <option value="plane">plane</option>
+                  <option value="uniform">uniform in z</option>
+                </select>
+              </div><br>
+
+              <div class="help"> <span id="flatten_z_label"> z: </span>
+                <input type="number" id="flatten_z_input" step="1" style="width:60px; font-family:inherit; vertical-align:middle"
+                       title="altitude du plan (0 = sol) / borne inférieure de la distribution uniforme ; Entrée pour rendre le clavier à la scène">
+                <span id="z_uniform_max_box"> &nbsp; z max:
+                  <input type="number" id="z_uniform_max_input" step="1" style="width:60px; font-family:inherit; vertical-align:middle"
+                         title="borne supérieure de la distribution uniforme ; Entrée pour rendre le clavier à la scène">
+                </span>
+              </div><br>
+
+              <div class="help">
+                <button type="button" id="btn_flatten_z" style="font-family:inherit; cursor:pointer; padding:3px 10px"
+                        title="place the balls according to the chosen vertical distribution (x, y and speeds kept; plane: vz = 0)">apply</button>
+              </div>
+
             </div>
 
           </div>
@@ -201,7 +237,7 @@
                  margin:0 20px 0 40px; border:1px solid #ddd; border-radius:4px; padding:8px 10px; background:#fafafa">
               Each run starts again from the scene as it is when Start is clicked, and lasts the
               duration. The duration can be changed at any time, even during a run: the new value
-              counts at once (a run already past it ends now). With <b>Random</b> checked in <i>Initial speeds</i>, the speeds are drawn again
+              counts at once (a run already past it ends now). With <b>Random</b> checked in <i>Initialisation › Speed</i>, the speeds are drawn again
               for each run; otherwise all runs are the same. With <b>overlay the runs</b> (keep each run's curves), the curves of
               each run stay in the Monitoring windows and the next run is drawn over them: trajectories,
               z(t), MSD, |v|(t) and energy faded in their colour, the <b>velocity</b> and <b>altitude
@@ -389,6 +425,8 @@
         $('#rng_speed_intensity').val(random_speed_module)
         $('#speed_intensity_val').text(random_speed_module)
         $('#flatten_z_input').val(flatten_z_level)
+        $('#z_uniform_max_input').val(z_uniform_max)
+        apply_z_distrib()
         $('#chk_show_speeds').prop('checked', show_speeds).trigger('change')
         refresh_speed_panels()                         // « Apply to » list + previews for THIS scene
         sync_deactivate_all()
@@ -406,7 +444,7 @@
         $('#chk_trajectories').prop('checked', show_trajectories).trigger('change')
     }
 
-    // Redraw the |v| previews + angular rose of the Initial speeds tab (updated "on action"),
+    // Redraw the |v| previews + angular rose of the Initialisation tab (updated "on action"),
     // and refresh the list of colors offered (objects may have been created/removed/recolored)
     function refresh_speed_panels(){
         if (typeof refresh_speed_color_options === 'function'){ refresh_speed_color_options() }
@@ -438,7 +476,27 @@
         save_monitoring_prefs()
     })
     // Enter/Escape validate and hand the keyboard back to the scene (same as the « fit » field).
-    $('#flatten_z_input').on('keydown', function(e){
+    // Upper bound of the uniform distribution (lower bound = flatten_z_level).
+    $('#z_uniform_max_input').val(z_uniform_max)
+    $('#z_uniform_max_input').on('input change', function(){
+        var v = parseFloat(this.value)
+        if (isFinite(v)){ z_uniform_max = v; save_monitoring_prefs() }
+    })
+    // Plane or uniform: z max only makes sense for the uniform one.
+    function apply_z_distrib(){
+        $('#z_distrib_sel').val(z_distrib)
+        $('#z_uniform_max_box').toggle(z_distrib === 'uniform')
+        $('#flatten_z_label').text(z_distrib === 'uniform' ? ' z min: ' : ' z: ')
+    }
+    apply_z_distrib()
+    $('#z_distrib_sel').on('change', function(){
+        z_distrib = this.value
+        this.blur()                                        // a focused <select> captures the scene shortcuts
+        apply_z_distrib()
+        save_monitoring_prefs()
+    })
+    $('#z_distrib_sel').on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
+    $('#flatten_z_input, #z_uniform_max_input').on('keydown', function(e){
         if (e.which === 13 || e.which === 27){
               this.blur()
               if (renderer && renderer.domElement && renderer.domElement.focus){ renderer.domElement.focus() }
@@ -447,10 +505,10 @@
     // ESSENTIAL: TrackballControls attaches to DOCUMENT and preventDefault()s every mousedown,
     // and the scene shortcuts listen on the whole page -> without this, the field cannot be
     // clicked into and typing digits would fire the scene commands. Same workaround as #alt_color_sel.
-    $('#flatten_z_input').on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
+    $('#flatten_z_input, #z_uniform_max_input').on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
 
-    $('#btn_flatten_z').on('click', function(){                 // flatten the balls onto the chosen z plane (cleans up the z drift)
-        flatten_z()
+    $('#btn_flatten_z').on('click', function(){                 // plane: flatten (cleans up the z drift) · uniform: spread in z
+        if (z_distrib === 'uniform'){ distribute_z_uniform() } else { flatten_z() }
         if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }   // persist the flattened positions
         refresh_speed_panels()
     })
@@ -805,7 +863,7 @@
         $(this).addClass('active')
         $panel.find('.dyn_tab').hide()
         $panel.find('#' + $(this).data('tab')).show()
-        if ($(this).data('tab') === 'tab_speeds'){ refresh_speed_panels() }   // previews up to date on opening
+        if ($(this).data('tab') === 'tab_init'){ refresh_speed_panels() }   // previews up to date on opening
     })
 
     // Sub-tabs (Basic settings / Optimisation in Interactions).

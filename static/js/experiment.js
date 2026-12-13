@@ -2,7 +2,7 @@
 //
 // Parameters panel, Experiment tab: a duration (sim time) and a number of runs. Start
 // keeps the scene as it is at that moment; each run starts again from it, with the
-// initial speeds drawn again when « Random » is checked (Initial speeds tab: otherwise
+// initial speeds drawn again when « Random » is checked (Initialisation > Speed: otherwise
 // the runs would all be the same), and lasts the duration. At its end the speeds and
 // altitudes of the moving objects are kept, with their colours, and so are the curves of
 // the monitoring windows (trajectories x-y, z(t), MSD, |v|(t), energy). With « overlay the
