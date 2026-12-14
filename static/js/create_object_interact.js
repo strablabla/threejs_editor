@@ -706,6 +706,24 @@ function bubble_set_colors(id, col, ecol){
 
 }
 
+function bubble_move(id, c, v){
+
+      /*
+      Moves a WHOLE bubble so that its centre (barycentre of the shell) gets coordinate c
+      ('x' | 'y' | 'z') = v. Shell and gas are translated together, so the shape, the
+      velocities and the gas inside are kept; the elastics follow on the next frame
+      (update_all_elastics runs even when paused).
+      */
+
+      var balls = bubble_balls(id); if (!balls.length){ return null }
+      var d = v - tissue_center(balls)[c]
+      if (!isFinite(d) || d === 0){ return d }
+      var all = balls.concat(bubble_gas_balls(id))
+      for (var i=0;i<all.length;i++){ all[i].position[c] += d }
+      return d
+
+}
+
 function bubble_gas_balls(id){                               // the gas balls of one bubble
       var a = []
       for (var i in list_moving_objects){

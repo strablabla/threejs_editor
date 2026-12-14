@@ -261,7 +261,7 @@ dragging).
     belongs to a persistent group).
   - **Bubble** (a ball of a bubble's shell): stiffness, bending, pressure, opacity, **`bubble
     color`** (balls and elastics of the whole shell; the gas balls keep their own color, and it
-    survives a *rebuild* and a reload), mesh level, radius, gas, *rebuild*.
+    survives a *rebuild* and a reload), **`x` / `y` / `z`** of its centre (the shell and its gas move together), mesh level, radius, gas, *rebuild*.
 
   Immediate effect on the engine and **saved** with the scene.
 - **“all” checkbox** (spheres): when checked, **every** attribute change

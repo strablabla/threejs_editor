@@ -365,6 +365,12 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
         $cin.on('change', function(){ if (typeof emit_infos_scene === 'function'){ emit_infos_scene() } })
         $cin.on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
         $crow.append($cin); $B.append($crow)
+        // Position of the bubble = centre of its shell. Moves the shell AND its gas together.
+        ;['x','y','z'].forEach(function(c){
+              var $p = num_row($B, c, function(){ return Math.round(tissue_center(bubble_balls(b.id))[c]*100)/100 },
+                                      function(v){ bubble_move(b.id, c, v) })
+              $p.on('change', function(){ if (typeof emit_infos_scene === 'function'){ emit_infos_scene() } })
+        })
         var lvl = b.level, R = b.R                            // staged: applied by « rebuild » only
         num_row($B, 'mesh level', function(){ return lvl }, function(v){ lvl = Math.max(0, Math.min(3, Math.round(v))) })
         num_row($B, 'radius',     function(){ return R },   function(v){ if (v > 0){ R = v } })
