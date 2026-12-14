@@ -1849,7 +1849,7 @@ function refresh_traj_color_filters(){
       var byValue = (sortBy === 'mass' || sortBy === 'v0')
       var a = traj_candidate_objects()
       var cols = distinct_colors(a)
-      var counts = {}, tracked = {}, mmin = {}, mmax = {}, rmin = {}, rmax = {}, vmin = {}, vmax = {}, vsum = {}, vcnt = {}
+      var counts = {}, tracked = {}, ntrack = {}, mmin = {}, mmax = {}, rmin = {}, rmax = {}, vmin = {}, vmax = {}, vsum = {}, vcnt = {}
       for (var i=0;i<a.length;i++){
             var h = obj_hex(a[i])
             counts[h] = (counts[h] || 0) + 1
@@ -1869,11 +1869,11 @@ function refresh_traj_color_filters(){
                   if (vmax[h] === undefined || v0 > vmax[h]){ vmax[h] = v0 }        // is the mean of their distribution
                   vsum[h] = (vsum[h] || 0) + v0; vcnt[h] = (vcnt[h] || 0) + 1
             }
-            if (a[i].track_trajectory){ tracked[h] = true }
+            if (a[i].track_trajectory){ tracked[h] = true; ntrack[h] = (ntrack[h] || 0) + 1 }
       }
       var nsel = 0
       for (var i=0;i<cols.length;i++){ if (tracked[cols[i]]){ nsel++ } }
-      var sig = sortBy + '|' + cols.map(function(h){ return h + (tracked[h] ? '1' : '0') + counts[h] + '/' + mmin[h] + '-' + mmax[h]
+      var sig = sortBy + '|' + cols.map(function(h){ return h + ':' + (ntrack[h] || 0) + ':' + counts[h] + '/' + mmin[h] + '-' + mmax[h]
                                                            + '/' + rmin[h] + '-' + rmax[h] + '/' + vmin[h] + '-' + vmax[h] }).join(',')
       if (sig === _traj_colors_sig){ return }
       _traj_colors_sig = sig
@@ -1898,7 +1898,12 @@ function refresh_traj_color_filters(){
       }
       for (var i=0;i<cols.length;i++){
             (function(hex){
-                  var $cb = $('<input type="checkbox" style="margin:0">').prop('checked', !!tracked[hex])
+                  // Checked only if EVERY object of the color is tracked; a dash (indeterminate)
+                  // when only some are -- e.g. one ball ticked by right-click > trajectory, which
+                  // used to show the whole color as checked. A click on the dash tracks them all.
+                  var nt = ntrack[hex] || 0
+                  var $cb = $('<input type="checkbox" style="margin:0">').prop('checked', nt > 0 && nt >= counts[hex])
+                  $cb.prop('indeterminate', nt > 0 && nt < counts[hex])
                   $cb.on('change', function(){
                         set_track_by_color(hex, $cb.is(':checked'))
                         this.blur()                                     // returns keyboard focus to the scene (the 'x' shortcut stays active)
@@ -1913,7 +1918,8 @@ function refresh_traj_color_filters(){
                   var $row = $('<label style="cursor:pointer; white-space:nowrap; display:flex; align-items:center">')
                         .append($cb).append($sw)
                         .append($('<span style="color:#888">').text(counts[hex]))
-                        .attr('title', hex + ' — ' + counts[hex] + ' object(s) — ' + traj_mass_label(mmin[hex], mmax[hex])
+                        .attr('title', hex + ' — ' + counts[hex] + ' object(s)'
+                                       + ((nt > 0 && nt < counts[hex]) ? ' (' + nt + ' tracked)' : '') + ' — ' + traj_mass_label(mmin[hex], mmax[hex])
                                        + (traj_radius_label(rmin[hex], rmax[hex]) ? ' — ' + traj_radius_label(rmin[hex], rmax[hex]) : '')
                                        + ' — ' + traj_v0_label(vmin[hex], vmax[hex]))
                   if (byValue){                                          // the value, right-aligned across from the color

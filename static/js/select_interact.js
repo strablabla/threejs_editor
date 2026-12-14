@@ -24,7 +24,14 @@ function color_pairs_in_blue(){
               // without the guard the pale blue wiped every anchor -- they only turned black
               // again once hovered, since the un-hover path knows about anchors.
               if (is_anchor(o)){ o.material.color.setHex(color_blocked_black); continue }
-              o.material.color.setHex(color_harmonic_pairs_pale_blue)
+              // A bubble may carry its own colors (Bubble tab of the right-click menu): col for
+              // its balls, ecol for its elastics. Kept on the descriptor, which is saved on each
+              // ball, so they survive a reload -- the elastics are rebuilt from scratch.
+              var d = (p.bubble_id !== undefined && p[0] && p[0].bubble) ? p[0].bubble : null
+              var hex = color_harmonic_pairs_pale_blue
+              if (d && j < 2 && d.col !== undefined){ hex = d.col; o.currentHex = hex }   // "real" color: restored after a highlight
+              if (d && j === 2 && d.ecol !== undefined){ hex = d.ecol }
+              o.material.color.setHex(hex)
           }
       }
 

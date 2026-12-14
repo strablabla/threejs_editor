@@ -687,6 +687,25 @@ function bubble_set_opacity(id, op){
 
 }
 
+function bubble_set_colors(id, col, ecol){
+
+      /*
+      Colors of a WHOLE shell: col for its balls, ecol for its elastics (undefined = keep the
+      current one). Stored on the descriptor and painted by color_pairs_in_blue, which every
+      new pair and every scene load go through: a color set only on the materials would be
+      repainted pale blue by the next one. The gas balls keep their own color.
+      */
+
+      var balls = bubble_balls(id); if (!balls.length){ return null }
+      for (var b=0;b<balls.length;b++){
+            if (col  !== undefined){ balls[b].bubble.col  = col }
+            if (ecol !== undefined){ balls[b].bubble.ecol = ecol }
+      }
+      color_pairs_in_blue()
+      return balls[0].bubble
+
+}
+
 function bubble_gas_balls(id){                               // the gas balls of one bubble
       var a = []
       for (var i in list_moving_objects){
@@ -765,7 +784,10 @@ function bubble_rebuild(id, level, R, k, kb, P){
       var center = tissue_center(balls)                       // same barycentre helper
       var had_gas = bubble_empty(id)                          // the gas would be stranded outside the new shell
       for (var i=0;i<balls.length;i++){ remove_single_object(balls[i]) }
+      var old = balls[0].bubble
       var d = make_bubble_at(center, id, level, R, k, kb, P)
+      if (old.col !== undefined || old.ecol !== undefined){ bubble_set_colors(id, old.col, old.ecol) }   // keeps its look
+      if (old.op !== undefined && old.op < 1){ bubble_set_opacity(id, old.op) }
       if (had_gas){ bubble_fill(id, had_gas) }                // refill with as many as there were
       return d
 
