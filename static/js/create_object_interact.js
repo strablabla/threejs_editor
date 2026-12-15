@@ -788,7 +788,37 @@ function bubble_fill(id, n){
             list_moving_objects.push(sph)
             placed.push(sph); made++
       }
+      if (bubble_gas_zero_p){ zero_momentum(placed) }
       return made
+
+}
+
+function zero_momentum(list){
+
+      /*
+      Removes the total momentum of a set of balls, keeping its kinetic energy.
+
+      Velocities drawn at random never sum to exactly zero: over 30 or 45 balls, what is left
+      is of order σ·√N, and in a closed bubble (no gravity, no friction) it is conserved --
+      the whole bubble drifts away, in a random direction, at P/M. Subtracting the
+      mass-weighted mean velocity cancels it. That also takes away a little kinetic energy
+      (about a fraction 1/N), so the velocities are then rescaled to the energy they had:
+      the temperature of the gas is the one asked for.
+      */
+
+      if (list.length < 2){ return }
+      var M = 0, P = new THREE.Vector3(), E0 = 0
+      for (var i=0;i<list.length;i++){
+            var m = list[i].mass || 1, v = list[i].speed
+            M += m; P.addScaledVector(v, m); E0 += m * v.lengthSq()
+      }
+      var vm = P.divideScalar(M), E1 = 0
+      for (var i=0;i<list.length;i++){ list[i].speed.sub(vm); E1 += (list[i].mass || 1) * list[i].speed.lengthSq() }
+      var f = (E1 > 0) ? Math.sqrt(E0 / E1) : 1
+      for (var i=0;i<list.length;i++){
+            list[i].speed.multiplyScalar(f)
+            list[i].v0 = list[i].speed.length()              // initial |v| as listed by the Trajectories window
+      }
 
 }
 

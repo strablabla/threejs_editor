@@ -341,84 +341,98 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
   }
   function bubble_ctx_rows($B, obj){
         /*
-        Parameters of the shell the clicked ball belongs to.
+        Parameters of the bubble the clicked ball belongs to, in four sub-tabs:
+        Shell (stiffness, bending, and the geometry that needs a rebuild), Style (opacity,
+        color), Gas inside (the balls, their momentum, the pressure law) and Position.
         Stiffness and pressure apply live; mesh level and radius rebuild the shell, since both
         change the number of balls or where they sit.
         */
         var b = obj.bubble
-        num_row($B, 'stiffness', function(){ return b.k },  function(v){ bubble_apply(b.id, v, b.kb, b.P) })
-        num_row($B, 'bending k', function(){ return b.kb }, function(v){ bubble_apply(b.id, b.k, v, b.P) })
-        // Dimensionless: the coefficient really used is P·k/R, so the same value gives the
-        // same inflation whatever the radius. 0 empties the bubble.
-        num_row($B, 'pressure',  function(){ return b.P },  function(v){ if (v >= 0){ bubble_apply(b.id, b.k, b.kb, v) } })
-        // Shell AND its elastics, so the gas inside becomes visible. The gas balls keep their
-        // own opacity: they are the thing one is trying to see.
-        num_row($B, 'opacity',   function(){ return (b.op !== undefined) ? b.op : 1 },
-                                 function(v){ bubble_set_opacity(b.id, v) })
-        // ONE color for the whole shell: its balls and its elastics (the gas balls keep theirs).
-        var cur = (b.col !== undefined) ? b.col : color_harmonic_pairs_pale_blue
-        var $crow = $('<div style="margin:4px 0; display:flex; justify-content:space-between; align-items:center">')
-        $crow.append($('<span>').text('bubble color'))
-        var $cin = $('<input type="color" style="width:80px; height:24px; padding:0; border:1px solid #999; cursor:pointer">')
-              .val('#' + ('000000' + cur.toString(16)).slice(-6))
-        $cin.on('input change', function(){ var hex = parseInt($cin.val().slice(1), 16); bubble_set_colors(b.id, hex, hex) })
-        $cin.on('change', function(){ if (typeof emit_infos_scene === 'function'){ emit_infos_scene() } })
-        $cin.on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
-        $crow.append($cin); $B.append($crow)
-        // Position of the bubble = centre of its shell. Moves the shell AND its gas together.
-        ;['x','y','z'].forEach(function(c){
-              var $p = num_row($B, c, function(){ return Math.round(tissue_center(bubble_balls(b.id))[c]*100)/100 },
-                                      function(v){ bubble_move(b.id, c, v) })
-              $p.on('change', function(){ if (typeof emit_infos_scene === 'function'){ emit_infos_scene() } })
-        })
-        var lvl = b.level, R = b.R                            // staged: applied by « rebuild » only
-        num_row($B, 'mesh level', function(){ return lvl }, function(v){ lvl = Math.max(0, Math.min(3, Math.round(v))) })
-        num_row($B, 'radius',     function(){ return R },   function(v){ if (v > 0){ R = v } })
-        // A REAL gas: balls bouncing on the membrane. Nothing extra is needed for the physics,
-        // ball-ball collisions already exist -- so set the pressure above to 0, or the gas
-        // would be counted twice, once as particles and once as a law.
-        num_row($B, 'gas balls', function(){ return bubble_gas_n }, function(v){ if (v >= 0){ bubble_gas_n = Math.round(v) } })
-        var $gas = $('<button type="button" style="width:100%; margin-top:6px; cursor:pointer; font-family:inherit; font-size:11px; padding:3px">')
-        function gas_label(){ var n = bubble_gas_balls(b.id).length; return n ? ('empty (' + n + ' balls)') : 'fill with balls' }
-        $gas.text(gas_label())
-        $gas.on('mousedown mouseup dblclick', function(e){ e.stopPropagation() })
-        $gas.on('click', function(e){
-              e.stopPropagation()
-              if (bubble_gas_balls(b.id).length){ bubble_empty(b.id) }
-              else {
-                    var made = bubble_fill(b.id, bubble_gas_n)
-                    if (made < bubble_gas_n){       // rejection sampling gave up: the shell was full
-                          $B.find('.gas_note').remove()
-                          $B.append($('<div class="gas_note" style="color:#c62828; margin-top:4px; font-size:10px; text-align:center">')
-                                .text('room for ' + made + ' only'))
-                    }
-              }
-              $gas.text(gas_label())
-              if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
-        })
-        $B.append($gas)
-        if (b.P > 0){
-              $B.append($('<div style="color:#c62828; margin-top:4px; font-size:10px; text-align:center">')
-                    .text('pressure is on: set it to 0 before filling, or the gas counts twice'))
+        function save(){ if (typeof emit_infos_scene === 'function'){ emit_infos_scene() } }
+        function note($f, txt, color){
+              $f.append($('<div style="margin-top:5px; font-size:10px; text-align:center">').css('color', color || '#888').text(txt))
         }
+        function wide_btn(txt){
+              return $('<button type="button" style="width:100%; margin-top:6px; cursor:pointer; font-family:inherit; font-size:11px; padding:3px">')
+                    .text(txt).on('mousedown mouseup dblclick', function(e){ e.stopPropagation() })
+        }
+        if (typeof springs_ok !== 'undefined' && !springs_ok){        // above the sub-tabs: concerns all of them
+              note($B, 'springs are OFF — only the gas is left, the shell will blow apart', '#c62828')
+        }
+        var $sub = $('<div style="margin-top:4px">'); $B.append($sub)
+        var bp = ctx_tab_bar($sub, [['b_shell','Shell'], ['b_style','Style'], ['b_gas','Gas inside'], ['b_pos','Position']])
+        var $S = bp['b_shell'], $T = bp['b_style'], $G = bp['b_gas'], $P = bp['b_pos']
 
-        var $btn = $('<button type="button" style="width:100%; margin-top:6px; cursor:pointer; font-family:inherit; font-size:11px; padding:3px">').text('rebuild')
-        $btn.on('mousedown mouseup dblclick', function(e){ e.stopPropagation() })
+        // --- Shell: stiffness and bending live; mesh level and radius staged for « rebuild » ---
+        num_row($S, 'stiffness', function(){ return b.k },  function(v){ bubble_apply(b.id, v, b.kb, b.P) })
+        num_row($S, 'bending k', function(){ return b.kb }, function(v){ bubble_apply(b.id, b.k, v, b.P) })
+        var lvl = b.level, R = b.R                            // staged: applied by « rebuild » only
+        num_row($S, 'mesh level', function(){ return lvl }, function(v){ lvl = Math.max(0, Math.min(3, Math.round(v))) })
+        num_row($S, 'radius',     function(){ return R },   function(v){ if (v > 0){ R = v } })
+        var $btn = wide_btn('rebuild')
         $btn.on('click', function(e){
               e.stopPropagation()
               var id = b.id, k = b.k, kb = b.kb, P = b.P
               hide_ctx()                                      // the clicked ball is about to be removed
               if (typeof INTERSECTED !== 'undefined'){ INTERSECTED = null }
               bubble_rebuild(id, lvl, R, k, kb, P)
-              if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
+              save()
         })
-        $B.append($btn)
-        $B.append($('<div style="color:#888; margin-top:5px; font-size:10px; text-align:center">')
-              .text('rebuilding makes it round again and clears the motion'))
-        if (typeof springs_ok !== 'undefined' && !springs_ok){
-              $B.append($('<div style="color:#c62828; margin-top:6px; font-size:10px; text-align:center">')
-                    .text('springs are OFF — only the gas is left, the shell will blow apart'))
-        }
+        $S.append($btn)
+        note($S, 'rebuilding makes it round again and clears the motion')
+
+        // --- Style: opacity and color of the shell AND its elastics (the gas balls keep theirs:
+        //     they are the thing one is trying to see) ---
+        num_row($T, 'opacity', function(){ return (b.op !== undefined) ? b.op : 1 },
+                               function(v){ bubble_set_opacity(b.id, v) })
+        var cur = (b.col !== undefined) ? b.col : color_harmonic_pairs_pale_blue
+        var $crow = $('<div style="margin:4px 0; display:flex; justify-content:space-between; align-items:center">')
+        $crow.append($('<span>').text('bubble color'))
+        var $cin = $('<input type="color" style="width:80px; height:24px; padding:0; border:1px solid #999; cursor:pointer">')
+              .val('#' + ('000000' + cur.toString(16)).slice(-6))
+        $cin.on('input change', function(){ var hex = parseInt($cin.val().slice(1), 16); bubble_set_colors(b.id, hex, hex) })
+        $cin.on('change', save)
+        $cin.on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
+        $crow.append($cin); $T.append($crow)
+
+        // --- Gas inside: a REAL gas, balls bouncing on the membrane. Nothing extra is needed for
+        //     the physics, ball-ball collisions already exist -- so the pressure law must be 0,
+        //     or the gas would be counted twice, once as particles and once as a law. ---
+        num_row($G, 'gas balls', function(){ return bubble_gas_n }, function(v){ if (v >= 0){ bubble_gas_n = Math.round(v) } })
+        // Random velocities never sum to zero: left as drawn, the gas carries a net momentum
+        // and the whole bubble drifts away. Checked: it is removed at filling (energy kept).
+        bool_row($G, 'zero gas momentum', function(){ return bubble_gas_zero_p },
+                 function(v){ bubble_gas_zero_p = v; save() })
+        var $gas = wide_btn('')
+        function gas_label(){ var n = bubble_gas_balls(b.id).length; return n ? ('empty (' + n + ' balls)') : 'fill with balls' }
+        $gas.text(gas_label())
+        $gas.on('click', function(e){
+              e.stopPropagation()
+              $G.find('.gas_note').remove()
+              if (bubble_gas_balls(b.id).length){ bubble_empty(b.id) }
+              else {
+                    var made = bubble_fill(b.id, bubble_gas_n)
+                    if (made < bubble_gas_n){       // rejection sampling gave up: the shell was full
+                          $gas.after($('<div class="gas_note" style="color:#c62828; margin-top:4px; font-size:10px; text-align:center">')
+                                .text('room for ' + made + ' only'))
+                    }
+              }
+              $gas.text(gas_label())
+              save()
+        })
+        $G.append($gas)
+        // Pressure LAW, the other way of inflating it. Dimensionless: the coefficient really
+        // used is P·k/R, so the same value gives the same inflation whatever the radius.
+        num_row($G, 'pressure', function(){ return b.P }, function(v){ if (v >= 0){ bubble_apply(b.id, b.k, b.kb, v) } })
+        note($G, 'pressure law instead of balls: keep it at 0 when the bubble holds a gas')
+        if (b.P > 0){ note($G, 'pressure is on: set it to 0 before filling, or the gas counts twice', '#c62828') }
+
+        // --- Position: centre of the shell. Moves the shell AND its gas together. ---
+        ;['x','y','z'].forEach(function(c){
+              var $p = num_row($P, c, function(){ return Math.round(tissue_center(bubble_balls(b.id))[c]*100)/100 },
+                                      function(v){ bubble_move(b.id, c, v) })
+              $p.on('change', save)
+        })
   }
   function bool_row($f, label, get, set){
         var $row = $('<div style="margin:4px 0">')

@@ -102,6 +102,7 @@ bubble_P = 0.5         // pressure, DIMENSIONLESS. The force a face carries grow
                        // resists more as it is squeezed and settles by itself. 0 = no gas.
 bubble_next_id = 1
 bubble_gas_n = 30      // balls dropped inside by « fill with balls »
+bubble_gas_zero_p = true   // « fill with balls »: the gas starts with no total momentum (the bubble does not drift)
 color_gas_default = 0x66ccff   // gas balls: told apart from the shell at a glance
 one_over_r2 = true
 attract_strength_one_over_r2 = 50000;  // G (Newtonian gravity F = G·m_i·m_j/r²) — to adjust via the Interaction panel
@@ -207,6 +208,8 @@ PERSISTED_DYNAMICS = [
       'alt_color_filter', 'velo_color_filter',
       // Initialisation tab
       'speed_color_filter', 'flatten_z_level', 'z_distrib', 'z_uniform_max',
+      // Bubble tab of the right-click menu
+      'bubble_gas_zero_p',
       // Experiment tab
       'exp_duration', 'exp_repeats', 'exp_overlay',
       // Scene panel > Parameters

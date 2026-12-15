@@ -259,9 +259,14 @@ dragging).
     balls up); below them, `friction` and `radius_interact`;
   - **Miscellaneous**: `magnet`, `blocked`, **`trajectory`** (+ *group coloring* if the object
     belongs to a persistent group).
-  - **Bubble** (a ball of a bubble's shell): stiffness, bending, pressure, opacity, **`bubble
-    color`** (balls and elastics of the whole shell; the gas balls keep their own color, and it
-    survives a *rebuild* and a reload), **`x` / `y` / `z`** of its centre (the shell and its gas move together), mesh level, radius, gas, *rebuild*.
+  - **Bubble** (a ball of a bubble's shell), in four sub-tabs:
+    - **Shell**: stiffness, bending, mesh level, radius, *rebuild*;
+    - **Style**: opacity, **`bubble color`** (balls and elastics of the whole shell; the gas
+      balls keep their own color, and it survives a *rebuild* and a reload);
+    - **Gas inside**: gas balls, **`zero gas momentum`** (checked by default: the gas is
+      filled with no total momentum, its energy kept, so the bubble does not drift away at
+      random), *fill / empty*, and the pressure law (keep it at 0 with a gas of balls);
+    - **Position**: **`x` / `y` / `z`** of its centre (the shell and its gas move together).
 
   Immediate effect on the engine and **saved** with the scene.
 - **“all” checkbox** (spheres): when checked, **every** attribute change
