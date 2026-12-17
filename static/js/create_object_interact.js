@@ -446,6 +446,223 @@ function tissue_rebuild(id, nw, nl, k, l0, ks, kb){
 
 }
 
+//===================================================================== Crystal (complex object)
+
+/*
+Simple cubic lattice of atoms (balls) joined by springs, for experiments on solids: compress
+it, shear it, hang it from its base, heat it up, watch the waves run through it.
+
+Nearest-neighbour springs alone are NOT enough: a simple cubic lattice held only along its
+edges has zero shear stiffness -- every cube folds into a rhombohedron at the first push and
+the crystal collapses like a stack of hinges. Hence three families, as for the tissue:
+      struct   nearest neighbours along x, y, z       rest length a           (visible)
+      shear    the two diagonals of every cube face   rest length a·√2        -> shear rigidity
+      body     the four diagonals of every cube       rest length a·√3        -> extra rigidity
+Only the structural ones are drawn: the diagonals would turn the lattice into a felt.
+*/
+var CRYSTAL_SHEAR_RATIO = 0.5       // face-diagonal stiffness, relative to the structural one
+var CRYSTAL_BODY_RATIO  = 0.25      // body-diagonal stiffness, idem
+
+function crystal_link(a, b, k, l0, kind){
+
+      /*
+      One spring of the lattice. The family is stored in tissue_kind, the field the loader and
+      the drawing code already read to decide whether a spring gets a visible elastic.
+      */
+
+      var pair = [a, b]
+      pair.push((kind === 'struct') ? create_elastic(pair) : null)
+      pair.k_spring = k
+      pair.rest_length = l0
+      pair.crystal_id = a.crystal.id
+      pair.tissue_kind = kind
+      list_paired_harmonic.push(pair)
+
+}
+
+function crystal_idx(d, ix, iy, iz){ return (iz*d.ny + iy)*d.nx + ix }
+
+function make_crystal_at(pos, id, nx, ny, nz, k, l0, ks, kb){
+
+      /*
+      nx × ny × nz atoms spaced l0, centred on pos in x-y, the bottom layer at pos.z so the
+      block stands on the ground instead of being half buried in it.
+      All the atoms share the same descriptor object: clicking any of them gives access to
+      the whole crystal (Crystal tab of the right-click menu).
+      */
+
+      nx = Math.max(2, Math.round(nx)); ny = Math.max(2, Math.round(ny)); nz = Math.max(2, Math.round(nz))
+      if (ks === undefined){ ks = k*CRYSTAL_SHEAR_RATIO }
+      if (kb === undefined){ kb = k*CRYSTAL_BODY_RATIO }
+      var descr = { id:id, nx:nx, ny:ny, nz:nz, k:k, l0:l0, ks:ks, kb:kb }
+      var x0 = pos.x - (nx-1)*l0/2, y0 = pos.y - (ny-1)*l0/2, z0 = pos.z
+      var at = []
+      for (var iz=0;iz<nz;iz++){ for (var iy=0;iy<ny;iy++){ for (var ix=0;ix<nx;ix++){
+            var sph = basic_sphere(random_name(), { x:x0+ix*l0, y:y0+iy*l0, z:z0+iz*l0 },
+                                   {"x":0,"y":0,"z":0}, color_crystal_default)
+            sph.magnet = false
+            sph.currentHex = color_crystal_default       // colour restored after a highlight
+            sph.crystal = descr                         // same object on every atom
+            sph.crystal_idx = crystal_idx(descr, ix, iy, iz)   // rank: survives save/load
+            list_moving_objects.push(sph)
+            at[sph.crystal_idx] = sph
+      } } }
+      function A(ix, iy, iz){ return at[crystal_idx(descr, ix, iy, iz)] }
+      var lf = l0*Math.SQRT2, lb = l0*Math.sqrt(3)
+      for (var iz=0;iz<nz;iz++){ for (var iy=0;iy<ny;iy++){ for (var ix=0;ix<nx;ix++){
+            var mx = ix+1 < nx, my = iy+1 < ny, mz = iz+1 < nz
+            if (mx){ crystal_link(A(ix,iy,iz), A(ix+1,iy,iz), k, l0, 'struct') }
+            if (my){ crystal_link(A(ix,iy,iz), A(ix,iy+1,iz), k, l0, 'struct') }
+            if (mz){ crystal_link(A(ix,iy,iz), A(ix,iy,iz+1), k, l0, 'struct') }
+            // face diagonals: each face is visited once, from its lowest corner
+            if (mx && my){ crystal_link(A(ix,iy,iz), A(ix+1,iy+1,iz), ks, lf, 'shear')
+                           crystal_link(A(ix+1,iy,iz), A(ix,iy+1,iz), ks, lf, 'shear') }
+            if (mx && mz){ crystal_link(A(ix,iy,iz), A(ix+1,iy,iz+1), ks, lf, 'shear')
+                           crystal_link(A(ix+1,iy,iz), A(ix,iy,iz+1), ks, lf, 'shear') }
+            if (my && mz){ crystal_link(A(ix,iy,iz), A(ix,iy+1,iz+1), ks, lf, 'shear')
+                           crystal_link(A(ix,iy+1,iz), A(ix,iy,iz+1), ks, lf, 'shear') }
+            // body diagonals of the cube whose lowest corner is (ix,iy,iz)
+            if (mx && my && mz){
+                  crystal_link(A(ix,  iy,  iz), A(ix+1,iy+1,iz+1), kb, lb, 'body')
+                  crystal_link(A(ix+1,iy,  iz), A(ix,  iy+1,iz+1), kb, lb, 'body')
+                  crystal_link(A(ix,  iy+1,iz), A(ix+1,iy,  iz+1), kb, lb, 'body')
+                  crystal_link(A(ix+1,iy+1,iz), A(ix,  iy,  iz+1), kb, lb, 'body')
+            }
+      } } }
+      color_pairs_in_blue()
+      return descr
+
+}
+
+function make_new_crystal(){
+
+      /*
+      Drops a crystal where the mouse is, using the creation values of the Object panel.
+      The bottom layer is laid ON the ground (a ball rests at z = radius): created at the
+      plane level, it would be kicked up by the ground contact and start out vibrating.
+      */
+
+      var pos = mousepos()
+      pos.z = Math.max(pos.z, radius_spring)
+      make_crystal_at(pos, crystal_next_id++, crystal_nx, crystal_ny, crystal_nz, crystal_k, crystal_l0)
+
+}
+
+function crystal_balls(id){                                  // every atom of one crystal
+      var a = []
+      for (var i in list_moving_objects){
+            var o = list_moving_objects[i]
+            if (o && o.crystal && o.crystal.id === id){ a.push(o) }
+      }
+      return a
+}
+
+function crystal_apply(id, k, l0, ks, kb){
+
+      /*
+      Stiffnesses / lattice constant of an EXISTING crystal, applied in place: the current
+      deformation and the velocities are kept. The diagonal rest lengths follow l0 (a·√2,
+      a·√3), so changing it dilates or contracts the whole lattice consistently -- a quick
+      way to put it under stress. ks/kb may be omitted: the current values are then kept.
+      */
+
+      var atoms = crystal_balls(id); if (!atoms.length){ return null }
+      var d0 = atoms[0].crystal
+      if (ks === undefined){ ks = d0.ks }
+      if (kb === undefined){ kb = d0.kb }
+      for (var b=0;b<atoms.length;b++){                      // every atom, in case sharing ever failed
+            var d = atoms[b].crystal
+            d.k = k; d.l0 = l0; d.ks = ks; d.kb = kb
+      }
+      var lf = l0*Math.SQRT2, lb = l0*Math.sqrt(3)
+      for (var i in list_paired_harmonic){
+            var p = list_paired_harmonic[i]
+            if (p.crystal_id !== id){ continue }
+            if (p.tissue_kind === 'shear'){ p.k_spring = ks; p.rest_length = lf }
+            else if (p.tissue_kind === 'body'){ p.k_spring = kb; p.rest_length = lb }
+            else { p.k_spring = k; p.rest_length = l0 }
+      }
+      return d0
+
+}
+
+function crystal_base_balls(id){
+
+      /*
+      The bottom layer (iz = 0), found by rank rather than by height: a tilted or deformed
+      crystal no longer has its base at the lowest z.
+      */
+
+      var atoms = crystal_balls(id); if (!atoms.length){ return [] }
+      var d = atoms[0].crystal, n = d.nx*d.ny
+      return atoms.filter(function(b){ return b.crystal_idx < n })
+
+}
+
+function crystal_toggle_base(id){
+
+      /*
+      Anchors the bottom layer, or releases it if it is already anchored: the crystal is then
+      clamped like a sample on a table, and can be sheared or compressed from the top.
+      Returns the state applied, or null if the crystal is gone.
+      */
+
+      var base = crystal_base_balls(id); if (!base.length){ return null }
+      var state = !base.every(function(b){ return b.blocked })
+      for (var i=0;i<base.length;i++){
+            base[i].blocked = state
+            if (state){ base[i].speed.set(0,0,0) }
+            if (typeof refresh_blocked_color === 'function'){ refresh_blocked_color(base[i]) }
+      }
+      return state
+
+}
+
+function crystal_heat(id, amp){
+
+      /*
+      Thermal agitation: adds to every free atom a random velocity with Gaussian components of
+      standard deviation amp (a Maxwell distribution), then removes the mean so the crystal
+      vibrates in place instead of flying off. amp = 0 freezes it: all velocities set to zero.
+      */
+
+      var atoms = crystal_balls(id).filter(function(b){ return !b.blocked })
+      if (!atoms.length){ return 0 }
+      function gauss(){                                      // Box-Muller
+            var u = 1 - Math.random(), v = Math.random()
+            return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)
+      }
+      if (!(amp > 0)){
+            atoms.forEach(function(b){ b.speed.set(0,0,0) })
+            return 0
+      }
+      var dv = atoms.map(function(){ return new THREE.Vector3(gauss()*amp, gauss()*amp, gauss()*amp) })
+      var mean = new THREE.Vector3()
+      dv.forEach(function(v){ mean.add(v) }); mean.divideScalar(dv.length)
+      for (var i=0;i<atoms.length;i++){ atoms[i].speed.add(dv[i].sub(mean)) }
+      return atoms.length
+
+}
+
+function crystal_rebuild(id, nx, ny, nz, k, l0, ks, kb){
+
+      /*
+      New dimensions: the crystal is rebuilt from scratch, perfect and at rest, standing where
+      the old one stood (same centre in x-y, same lowest layer).
+      */
+
+      var atoms = crystal_balls(id); if (!atoms.length){ return null }
+      var d0 = atoms[0].crystal
+      if (ks === undefined){ ks = d0.ks }
+      if (kb === undefined){ kb = d0.kb }
+      var c = new THREE.Vector3(), zmin = Infinity
+      for (var i=0;i<atoms.length;i++){ c.add(atoms[i].position); zmin = Math.min(zmin, atoms[i].position.z) }
+      c.divideScalar(atoms.length); c.z = zmin
+      for (var i=0;i<atoms.length;i++){ remove_single_object(atoms[i]) }   // also drops the springs attached
+      return make_crystal_at(c, id, nx, ny, nz, k, l0, ks, kb)
+
+}
+
 //===================================================================== Bubble (complex object)
 
 /*
@@ -873,6 +1090,7 @@ function mouse_create_object_or_action(event){
       link(new_sphere_ok, make_new_sphere, null)
       link(new_string_ok, make_new_string, null)
       link(new_tissue_ok, make_new_tissue, null)
+      link(new_crystal_ok, make_new_crystal, null)
       link(new_bubble_ok, make_new_bubble, null)
       link(new_pavement_ok, dictp.make_pavement, null)
       link(new_cube_texture_ok, make_new_cube_texture, null)

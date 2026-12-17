@@ -339,6 +339,63 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
                     .text('springs are OFF — the mesh will not hold together'))
         }
   }
+  function crystal_ctx_rows($C, obj){
+        /*
+        Parameters of the whole crystal the clicked atom belongs to. Stiffnesses and the
+        lattice constant are applied live (shape and velocities kept): changing the lattice
+        constant puts the crystal under tension or compression at once. Dimensions need a
+        rebuild, hence the separate button.
+        */
+        var c = obj.crystal
+        num_row($C, 'stiffness',      function(){ return c.k },  function(v){ crystal_apply(c.id, v, c.l0) })
+        num_row($C, 'lattice const.', function(){ return c.l0 }, function(v){ if (v > 0){ crystal_apply(c.id, c.k, v) } })
+        num_row($C, 'face diag. k',   function(){ return c.ks }, function(v){ crystal_apply(c.id, c.k, c.l0, v, c.kb) })
+        num_row($C, 'body diag. k',   function(){ return c.kb }, function(v){ crystal_apply(c.id, c.k, c.l0, c.ks, v) })
+        var nx = c.nx, ny = c.ny, nz = c.nz                        // staged: applied by « rebuild » only
+        num_row($C, 'atoms x', function(){ return nx }, function(v){ nx = Math.max(2, Math.round(v)) })
+        num_row($C, 'atoms y', function(){ return ny }, function(v){ ny = Math.max(2, Math.round(v)) })
+        num_row($C, 'atoms z', function(){ return nz }, function(v){ nz = Math.max(2, Math.round(v)) })
+        function ctx_button(text){
+              var $b = $('<button type="button" style="width:100%; margin-top:6px; cursor:pointer; font-family:inherit; font-size:11px; padding:3px">').text(text)
+              $b.on('mousedown mouseup dblclick', function(e){ e.stopPropagation() })
+              $C.append($b)
+              return $b
+        }
+        // Clamping the base turns the crystal into a sample on a table: it can then be
+        // sheared or compressed from the top without sliding away.
+        function base_label(){
+              var b = crystal_base_balls(c.id), on = b.length && b.every(function(x){ return x.blocked })
+              return on ? 'release the base' : 'anchor the base'
+        }
+        var $base = ctx_button(base_label())
+        $base.on('click', function(e){
+              e.stopPropagation()
+              crystal_toggle_base(c.id)
+              $base.text(base_label())
+              if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
+        })
+        // Thermal agitation: random velocities, zero mean.
+        var amp = 2
+        num_row($C, 'agitation', function(){ return amp }, function(v){ amp = Math.max(0, v) })
+        ctx_button('heat (add random velocities)').on('click', function(e){ e.stopPropagation(); crystal_heat(c.id, amp) })
+        ctx_button('freeze (stop all atoms)').on('click', function(e){ e.stopPropagation(); crystal_heat(c.id, 0) })
+
+        var $btn = ctx_button('rebuild (' + c.id + ')')
+        $btn.on('click', function(e){
+              e.stopPropagation()
+              var id = c.id, k = c.k, l0 = c.l0
+              hide_ctx()                                          // the clicked atom is about to be removed
+              if (typeof INTERSECTED !== 'undefined'){ INTERSECTED = null }
+              crystal_rebuild(id, nx, ny, nz, k, l0)
+              if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
+        })
+        $C.append($('<div style="color:#888; margin-top:5px; font-size:10px; text-align:center">')
+              .text('rebuilding restores a perfect lattice at rest'))
+        if (typeof springs_ok !== 'undefined' && !springs_ok){
+              $C.append($('<div style="color:#c62828; margin-top:6px; font-size:10px; text-align:center">')
+                    .text('springs are OFF — the crystal will not hold together'))
+        }
+  }
   function bubble_ctx_rows($B, obj){
         /*
         Parameters of the bubble the clicked ball belongs to, in four sub-tabs:
@@ -648,10 +705,12 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
         // Tabs: Attributes / Dynamics / Miscellaneous (+ Tissue for a ball belonging to a mesh)
         var ctabs = [['attributes','Attributes'], ['dynamics','Dynamics'], ['misc','Miscellaneous']]
         if (obj.tissue){ ctabs.push(['tissue','Tissue']) }
+        if (obj.crystal){ ctabs.push(['crystal','Crystal']) }
         if (obj.bubble){ ctabs.push(['bubble','Bubble']) }
         var pane = ctx_tab_bar($f, ctabs)
         var $A = pane['attributes'], $D = pane['dynamics'], $M = pane['misc']
         if (pane['tissue']){ tissue_ctx_rows(pane['tissue'], obj) }
+        if (pane['crystal']){ crystal_ctx_rows(pane['crystal'], obj) }
         if (pane['bubble']){ bubble_ctx_rows(pane['bubble'], obj) }
 
         // --- Attributes: mass, opacity, color, radius ---

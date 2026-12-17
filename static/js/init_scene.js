@@ -266,10 +266,10 @@ function load_chains(msg){
             }
             var s0 = listorig[n0], s1 = listorig[n1]
             if (s0 && s1){
-                  var kind = field('tissue_kind')                 // 'struct' | 'shear' | 'bend' (absent on older scenes)
+                  var kind = field('tissue_kind')                 // 'struct' | 'shear' | 'bend' | 'body' (absent on older scenes)
                   // Shear and bending springs carry no visible elastic: they are internal, and
                   // drawing them would bury the mesh under a web of tubes.
-                  var el = (kind === 'shear' || kind === 'bend') ? null : create_elastic([s0, s1])
+                  var el = (kind === 'shear' || kind === 'bend' || kind === 'body') ? null : create_elastic([s0, s1])
                   var pair = [s0, s1, el]
                   for (var q=0;q<PERSISTED_PAIR_ATTRS.length;q++){   // same list as get_scene_data()
                         var key = PERSISTED_PAIR_ATTRS[q], v = field(key)
@@ -288,6 +288,14 @@ function load_chains(msg){
             var id = o.tissue.id
             if (seen[id]){ o.tissue = seen[id] } else { seen[id] = o.tissue }
             if (typeof tissue_next_id !== 'undefined' && id >= tissue_next_id){ tissue_next_id = id + 1 }
+      }
+      // Same for the crystals.
+      var seenc = {}
+      for (var i in list_moving_objects){
+            var o = list_moving_objects[i]; if (!o || !o.crystal){ continue }
+            var idc = o.crystal.id
+            if (seenc[idc]){ o.crystal = seenc[idc] } else { seenc[idc] = o.crystal }
+            if (typeof crystal_next_id !== 'undefined' && idc >= crystal_next_id){ crystal_next_id = idc + 1 }
       }
       // Same for the bubbles. Sharing matters more here: the descriptor carries the face list
       // and the reference volume V0, both read every frame by accel_pressure.
