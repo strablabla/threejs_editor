@@ -259,6 +259,11 @@ dragging).
     balls up); below them, `friction` and `radius_interact`;
   - **Miscellaneous**: `magnet`, `blocked`, **`trajectory`** (+ *group coloring* if the object
     belongs to a persistent group).
+  - **Crystal** (an atom of a crystal): `stiffness`, `lattice const.` (applied live: change it
+    to put the crystal under tension or compression), `face diag. k`, `body diag. k`, atoms
+    x / y / z + *rebuild*, *anchor the base* (clamps the bottom layer, like a sample on a
+    table), and `agitation` with *heat* (random velocities of zero mean, Maxwell-like) and
+    *freeze* (stops every atom).
   - **Bubble** (a ball of a bubble's shell), in four sub-tabs:
     - **Shell**: stiffness, bending, mesh level, radius, *rebuild*;
     - **Style**: opacity, **`bubble color`** (balls and elastics of the whole shell; the gas
@@ -269,6 +274,12 @@ dragging).
     - **Position**: **`x` / `y` / `z`** of its centre (the shell and its gas move together).
 
   Immediate effect on the engine and **saved** with the scene.
+- **Crystal** (Object panel › complex objects): simple cubic lattice of `nx × ny × nz` atoms
+  spaced by the lattice constant, its base laid on the ground, atoms in amber (their own
+  colour, so « all » never mixes them with plain balls). Three spring families:
+  edges (drawn), face diagonals (×0.5) and body diagonals (×0.25). Without the diagonals
+  a simple cubic lattice has no shear stiffness and folds at the first push. Default
+  stiffness 1: a solid must carry its own weight (at 0.06 it sags by a fifth).
 - **“all” checkbox** (spheres): when checked, **every** attribute change
   (mass, velocity, color, radius…) applies at once to all objects of the **same type and same
   color**; otherwise only to the clicked ball. Its **reach follows the current selection**:

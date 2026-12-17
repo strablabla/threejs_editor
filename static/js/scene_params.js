@@ -88,6 +88,14 @@ tissue_nl = 6          // balls along the length, at creation
 tissue_k  = harmonic_const   // stiffness of a new tissue's springs (same scale as harmonic_const)
 tissue_l0 = lenght_spring    // equilibrium distance between two neighbouring balls
 tissue_next_id = 1     // identifies a tissue: every ball of the same mesh shares it
+new_crystal_ok = false // creation tool: cubic lattice of atoms joined by springs
+crystal_nx = 4         // atoms along x, at creation
+crystal_ny = 4         // atoms along y
+crystal_nz = 4         // atoms along z (layers)
+crystal_k  = 1        // stiffness of the nearest-neighbour springs. Much stiffer than a tissue: a
+                      // solid carries its own weight, at harmonic_const it sags by a fifth
+crystal_l0 = lenght_spring    // lattice constant: distance between two neighbouring atoms
+crystal_next_id = 1    // identifies a crystal: every atom of the same lattice shares it
 //-------------------- Bubble (complex object: closed spherical shell + internal gas)
 new_bubble_ok = false  // creation tool, like the other new_*_ok
 bubble_level = 2       // icosphere subdivisions: 0/1/2/3 -> 12/42/162/642 balls
@@ -103,6 +111,7 @@ bubble_P = 0.5         // pressure, DIMENSIONLESS. The force a face carries grow
 bubble_next_id = 1
 bubble_gas_n = 30      // balls dropped inside by « fill with balls »
 bubble_gas_zero_p = true   // « fill with balls »: the gas starts with no total momentum (the bubble does not drift)
+color_crystal_default = 0xffb347   // atoms of a crystal: amber, so « all » never mixes them with plain balls
 color_gas_default = 0x66ccff   // gas balls: told apart from the shell at a glance
 one_over_r2 = true
 attract_strength_one_over_r2 = 50000;  // G (Newtonian gravity F = G·m_i·m_j/r²) — to adjust via the Interaction panel
@@ -175,6 +184,7 @@ PERSISTED_OBJ_ATTRS = [                 // copied verbatim, both ways
       'clone_infos', 'blocked', 'mass', 'radius_interact', 'v0',
       'is_track', 'track_solid', 'magnet', 'friction', 'group_id',
       'tissue', 'tissue_idx',           // mesh a ball belongs to, and its rank in it
+      'crystal', 'crystal_idx',         // lattice an atom belongs to, and its rank in it
       'bubble', 'bubble_idx',           // shell a ball belongs to, and its rank (the faces use it)
       'gas_of',                         // gas ball: id of the bubble it fills
       'track_trajectory'
@@ -192,7 +202,7 @@ Fields a spring pair carries. Same principle. The pairs used to be saved as a PO
 array, so inserting a field in the middle would have shifted everything after it and made old
 scenes load wrong; they are now written as named keys, the old format still being read.
 */
-PERSISTED_PAIR_ATTRS = ['k_spring', 'rest_length', 'tissue_id', 'tissue_kind', 'bubble_id']
+PERSISTED_PAIR_ATTRS = ['k_spring', 'rest_length', 'tissue_id', 'tissue_kind', 'bubble_id', 'crystal_id']
 LEGACY_PAIR_ORDER    = ['k_spring', 'rest_length', 'tissue_id', 'tissue_kind', 'bubble_id']  // positions 2..6 of the old array
 
 PERSISTED_DYNAMICS = [
