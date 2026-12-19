@@ -368,6 +368,8 @@ Panel objects
 	padding-top: 20px;
 	width: 400px;
 	height: 600px;
+	max-height: calc(100vh - 60px);   /* never below the bottom of the window */
+	overflow-y: auto;                 /* scrollbar when a page (complex objects) is taller */
 	background-color:#fff; /*blue;*/
 	z-index: 9999;
 	opacity: 1;
