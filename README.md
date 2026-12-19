@@ -218,7 +218,10 @@ The copy target is chosen as follows, by priority:
 Copies get **new names**; if the original was a persistent group, the copy forms a
 **new independent group** (new `group_id`). Likewise, a **copied box becomes a brand-new,
 independent box** (new `box_id` shared by its 4 walls), unrelated to the original box.
-Copyable types: spheres, cubes, pavements, walls, boxes (not springs, pawns or lids).
+Copyable types: spheres, cubes, pavements, walls, boxes (not pawns or lids). The **springs**
+whose two ends are both copied come along, so a chain, **tissue**, **crystal** or **bubble**
+(shell + gas) is pasted with its structure; each becomes a **new** one with its own id,
+editable independently of the original.
 Pasting is **persisted** with the scene. *(Replaces the old quick clone on “c”.)*
 
 ### Selection & groups (Ctrl+S / Ctrl+G / Ctrl+Shift+G)

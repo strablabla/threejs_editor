@@ -13,8 +13,11 @@ under the cursor, relative layout preserved), with new names. If the copied ones
 formed a persistent group, the copy forms a NEW independent group.
 
 Recreates via load_object() (init_scene.js): handles spheres, cubes, pavements, walls, boxes,
-color, radius, mass, velocity, etc. Springs/elastics/pawns/lids are
-not copied (recreated otherwise).
+color, radius, mass, velocity, etc. The springs whose two ends are both copied come along
+(chains, tissues, crystals, bubbles), rebuilt by load_chains like on scene loading. A
+copied tissue / crystal / bubble becomes a NEW one, with its own id: otherwise the copy
+and the original would share one descriptor and be driven as a single object. Pawns and
+lids are not copied.
 */
 
 var copy_clipboard = null                  // { items:[{data,dx,dy,dz}], groupPaste, cx0,cy0,cz0 }
@@ -77,16 +80,30 @@ function do_copy(){
       var gid0 = targets[0].group_id
       var groupPaste = (gid0 !== undefined) && targets.every(function(t){ return t.group_id === gid0 })
 
-      var items = []
+      var items = [], rank = {}
       for (var i=0;i<targets.length;i++){
             var o = targets[i]
+            rank[o.name] = i
             // deep copy detached from live references (Vector3 -> {x,y,z})
             var data = JSON.parse(JSON.stringify(make_infos_obj_of(o)))
             items.push({ data: data,
                          dx: o.position.x - cx, dy: o.position.y - cy, dz: o.position.z - cz })
       }
-      copy_clipboard = { items: items, groupPaste: groupPaste, cx0: cx, cy0: cy, cz0: cz }
-      $('#curr_func').text(items.length + ' object(s) copied')
+      // Springs internal to the copy: both ends copied. Stored by RANK in items, since the
+      // pasted objects get new names. Same attributes as a saved scene (PERSISTED_PAIR_ATTRS).
+      var springs = []
+      for (var j=0;j<list_paired_harmonic.length;j++){
+            var p = list_paired_harmonic[j]
+            if (!p || rank[p[0].name] === undefined || rank[p[1].name] === undefined){ continue }
+            var rec = { a: rank[p[0].name], b: rank[p[1].name] }
+            for (var q=0;q<PERSISTED_PAIR_ATTRS.length;q++){
+                  var key = PERSISTED_PAIR_ATTRS[q]
+                  if (p[key] !== undefined){ rec[key] = p[key] }
+            }
+            springs.push(rec)
+      }
+      copy_clipboard = { items: items, springs: springs, groupPaste: groupPaste, cx0: cx, cy0: cy, cz0: cz }
+      $('#curr_func').text(items.length + ' object(s)' + (springs.length ? ' + ' + springs.length + ' spring(s)' : '') + ' copied')
 }
 
 function do_paste(){
@@ -103,6 +120,19 @@ function do_paste(){
       // Remap the box_id: each copied box becomes a NEW and independent box.
       // Old->new table: all the walls of the same box receive the same new id.
       var box_id_map = {}
+      // Same for the complex objects: each copied tissue / crystal / bubble gets a new id,
+      // on its balls (descriptor, gas_of) and on its springs alike.
+      var cx_map = { tissue: {}, crystal: {}, bubble: {} }
+      function new_id(kind, old){
+            var m = cx_map[kind]
+            if (m[old] === undefined){
+                  if (kind === 'tissue'){ m[old] = tissue_next_id++ }
+                  else if (kind === 'crystal'){ m[old] = crystal_next_id++ }
+                  else { m[old] = bubble_next_id++ }
+            }
+            return m[old]
+      }
+      var names = []
 
       for (var i=0;i<copy_clipboard.items.length;i++){
             var it = copy_clipboard.items[i]
@@ -114,9 +144,29 @@ function do_paste(){
                   if (box_id_map[data.box_id] === undefined){ box_id_map[data.box_id] = ++box_id_counter }
                   data.box_id = box_id_map[data.box_id]
             }
+            ;['tissue', 'crystal', 'bubble'].forEach(function(kind){
+                  if (data[kind] && data[kind].id !== undefined){ data[kind].id = new_id(kind, data[kind].id) }
+            })
+            if (data.gas_of !== undefined){ data.gas_of = new_id('bubble', data.gas_of) }
             var msg = {}; msg[name] = data
             load_object(name, msg)                                  // recreates the object (scene + objects + physics)
+            names.push(name)
       }
-      $('#curr_func').text(copy_clipboard.items.length + ' object(s) pasted')
+      // Springs: through load_chains, as when a scene is loaded. It also makes the balls of
+      // each new tissue / crystal / bubble share one descriptor again (each was pasted with
+      // its own copy) and repaints a transparent bubble.
+      var springs = copy_clipboard.springs || []
+      if (springs.length){
+            var chains = springs.map(function(r){
+                  var rec = JSON.parse(JSON.stringify(r))
+                  rec.a = names[r.a]; rec.b = names[r.b]
+                  if (rec.tissue_id !== undefined){ rec.tissue_id = new_id('tissue', rec.tissue_id) }
+                  if (rec.crystal_id !== undefined){ rec.crystal_id = new_id('crystal', rec.crystal_id) }
+                  if (rec.bubble_id !== undefined){ rec.bubble_id = new_id('bubble', rec.bubble_id) }
+                  return rec
+            })
+            load_chains({ _chains: chains })
+      }
+      $('#curr_func').text(copy_clipboard.items.length + ' object(s)' + (springs.length ? ' + ' + springs.length + ' spring(s)' : '') + ' pasted')
       if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }   // persists the scene
 }
