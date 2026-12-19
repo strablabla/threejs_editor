@@ -402,8 +402,10 @@ Live settings in the **Parameters** panel, organized into **three tabs**:
 - **uniform in z** — draws each ball's altitude uniformly between **z min** (the plane's
   level, 0 by default) and **z max**. x, y and the speeds are kept.
 
-New balls (a click in the plane, the balls added to a box) are placed with the same
-distribution. The clones added by changing a color's count keep following their own
+The balls added to a box are placed with the same distribution. A ball placed by hand
+(a click in the plane) lands **on the ground** as long as **hand-placed balls on the
+ground** is checked (the default); uncheck it to have it follow the distribution too.
+The setting is saved with the scene. The clones added by changing a color's count keep following their own
 population (same span in z as it), so a population stacked on its own plane stays there.
 
 **“Monitoring” tab** — `energy graph` and `velocity histogram` checkboxes (see below).

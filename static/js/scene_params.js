@@ -145,6 +145,8 @@ speed_color_filter = 'all'  // Initialisation: 'all' or '#rrggbb' — balls the 
 flatten_z_level = 0         // Initialisation > Positions: altitude of the plane, and lower bound of the uniform distribution (0 = ground plane)
 z_distrib = 'plane'         // Initialisation > Positions: vertical distribution, 'plane' (all at flatten_z_level) | 'uniform'
 z_uniform_max = 200         // Initialisation > Positions: upper bound of the uniform distribution in z
+hand_balls_on_ground = true // Initialisation > Positions: a ball placed by hand lands on the ground,
+                            //  whatever the distribution (which then only drives apply / box filling)
                             // (the trajectory color checkboxes have no own state: they reflect
                             //  directly obj.track_trajectory, cf. refresh_traj_color_filters)
 traj_colors_open = true     // trajectories: expandable list of colors to track — expanded or collapsed
@@ -217,7 +219,7 @@ PERSISTED_DYNAMICS = [
       'z_means_only', 'traj_color_sort', 'traj_colors_open', 'traj_modes_open',
       'alt_color_filter', 'velo_color_filter',
       // Initialisation tab
-      'speed_color_filter', 'flatten_z_level', 'z_distrib', 'z_uniform_max',
+      'speed_color_filter', 'flatten_z_level', 'z_distrib', 'z_uniform_max', 'hand_balls_on_ground',
       // Bubble tab of the right-click menu
       'bubble_gas_zero_p',
       // Experiment tab

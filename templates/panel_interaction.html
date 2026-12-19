@@ -175,6 +175,12 @@
               </div><br>
 
               <div class="help">
+                <label title="checked: a ball added by hand lands on the ground, the distribution above only drives « apply » and the filling of boxes · unchecked: hand-placed balls follow the distribution too">
+                  <input type="checkbox" id="chk_hand_balls_ground" style="vertical-align:middle"> hand-placed balls on the ground
+                </label>
+              </div><br>
+
+              <div class="help">
                 <button type="button" id="btn_flatten_z" style="font-family:inherit; cursor:pointer; padding:3px 10px"
                         title="place the balls according to the chosen vertical distribution (x, y and speeds kept; plane: vz = 0)">apply</button>
               </div>
@@ -426,6 +432,7 @@
         $('#speed_intensity_val').text(random_speed_module)
         $('#flatten_z_input').val(flatten_z_level)
         $('#z_uniform_max_input').val(z_uniform_max)
+        $('#chk_hand_balls_ground').prop('checked', hand_balls_on_ground)
         apply_z_distrib()
         $('#chk_show_speeds').prop('checked', show_speeds).trigger('change')
         refresh_speed_panels()                         // « Apply to » list + previews for THIS scene
@@ -482,6 +489,9 @@
         var v = parseFloat(this.value)
         if (isFinite(v)){ z_uniform_max = v; save_monitoring_prefs() }
     })
+    // Balls placed by hand: on the ground, or following the distribution like the others.
+    $('#chk_hand_balls_ground').prop('checked', hand_balls_on_ground)
+    $('#chk_hand_balls_ground').on('change', function(){ hand_balls_on_ground = this.checked; save_monitoring_prefs() })
     // Plane or uniform: z max only makes sense for the uniform one.
     function apply_z_distrib(){
         $('#z_distrib_sel').val(z_distrib)

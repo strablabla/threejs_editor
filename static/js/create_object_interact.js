@@ -224,7 +224,10 @@ function make_new_sphere(){
       */
 
       var [newname, interptsub] = random_name_mousepos()
-      interptsub.z = initial_z()                     // x, y under the mouse; z from Initialisation > Positions
+      // x, y under the mouse. z: on the ground (under the mouse, as before the distributions
+      // existed) unless « hand-placed balls on the ground » is unchecked in Initialisation >
+      // Positions, in which case the vertical distribution applies to them too.
+      if (typeof hand_balls_on_ground !== 'undefined' && !hand_balls_on_ground){ interptsub.z = initial_z() }
       var sph = basic_sphere(newname,interptsub,{"x":0, "y":0, "z":0},color_sphere_default)
       random_speed_chose_xyz(sph, random_speed_z ? ['x','y','z'] : ['x','y'])   // add random speed (z optional)
       sph.magnet = false        // remove magnet
