@@ -367,7 +367,7 @@ function restore_dynamics(d){
       if (d.altitude_fit_expr !== undefined){ altitude_fit_expr = d.altitude_fit_expr }
       if (d.traj_fit === undefined && d.z_means_only !== undefined){   // older scene: « means only » on z(t)
             traj_fit = JSON.parse(JSON.stringify(traj_fit))
-            traj_fit.z = { type:'mean', deg:2, scope:'all', only:!!d.z_means_only }
+            traj_fit.z = { only:!!d.z_means_only, fits:[ { type:'mean', deg:2, curve:'all', scope:'all' } ] }
       }
       if (typeof traj_pick_clear === 'function'){ traj_pick_clear() }   // the picks belonged to the previous curves
       if (d.traj_show){                                 // key by key: an older scene may not have them all

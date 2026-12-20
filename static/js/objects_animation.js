@@ -2499,7 +2499,7 @@ function _bind_traj_pick(canvasId, viewKey){
       */
 
       var cv = document.getElementById(canvasId); if (!cv){ return }
-      function armed(){ return traj_pick_on[viewKey] && traj_fit_cfg(viewKey).scope === 'picked' }
+      function armed(){ return traj_pick_armed(viewKey) >= 0 }
       cv.addEventListener('mousedown', function(e){
             if (!armed() || e.button !== 0){ return }
             e.stopImmediatePropagation(); e.preventDefault()
@@ -2530,9 +2530,9 @@ function draw_trajectories(){
       var t = tracked_objects()
       if (typeof exp_traj_ghosts === 'function'){ t = exp_traj_ghosts().concat(t) }   // the Experiment tab's kept runs, drawn first (under)
       traj_fits = { xy:[], z:[], v:[] }                         // fit lines of this drawing (hover)
-      var fcfg = { xy:traj_fit_cfg('xy'), z:traj_fit_cfg('z'), v:traj_fit_cfg('v') }
-      function fit_each(view){ return fcfg[view].type !== 'none' && fcfg[view].scope === 'all' }
-      function fit_hide(view){ return fcfg[view].only && fcfg[view].type !== 'none' }   // « fit only »: the curves are hidden
+      if (typeof traj_fit_curve_lists === 'function'){ traj_fit_curve_lists() }   // curve selectors follow the tracked set
+      function fit_each(view){ return traj_fit_any(view) }          // the fits on « all points », per curve
+      function fit_hide(view){ return traj_fit_hide_curves(view) }   // « fit only »: the curves are hidden
 
       //---- window 1: trajectories (x-y projection, isotropic scale if no zoom) ----
       var cv = document.getElementById('traj_canvas')
@@ -2569,7 +2569,7 @@ function draw_trajectories(){
                         }
                         if (fit_each('xy')){ draw_traj_fit_xy(ctx, t[i], PX, PY, col) }
                   }
-                  if (fcfg.xy.scope === 'picked'){ draw_traj_picks(ctx, 'xy', PX, PY) }
+                  draw_traj_picks(ctx, 'xy', PX, PY)
                   ctx.restore()
             } else { traj_view.xy = null }
       }
@@ -2608,7 +2608,7 @@ function draw_trajectories(){
                         //--- fit over the displayed window (the mean is the degree-0 one)
                         if (fit_each('z')){ draw_traj_fit_time(cz, 'z', t[i], n, dz.a0, dz.a1, ZX, ZY, col) }
                   }
-                  if (fcfg.z.scope === 'picked'){ draw_traj_picks(cz, 'z', ZX, ZY) }
+                  draw_traj_picks(cz, 'z', ZX, ZY)
                   cz.restore()
                   draw_traj_time_axis(cz, L, T, PW, PH, dz.a0, dz.a1, nz)   // time graduations + « t (s) »
             } else { traj_view.z = null }
@@ -2680,12 +2680,13 @@ function draw_trajectories(){
                         }
                         if (fit_each('v')){ draw_traj_fit_time(c3, 'v', t[i], n, dvv.a0, dvv.a1, VX, VY, colv) }
                   }
-                  if (fcfg.v.scope === 'picked'){ draw_traj_picks(c3, 'v', VX, VY) }
+                  draw_traj_picks(c3, 'v', VX, VY)
                   c3.restore()
                   draw_traj_time_axis(c3, L, T, PW, PH, dvv.a0, dvv.a1, nmaxv)   // time graduations + « t (s) »
             } else { traj_view.v = null }
       }
 
+      if (typeof traj_fit_table === 'function'){ traj_fit_table('xy'); traj_fit_table('z'); traj_fit_table('v') }   // fits compared under each graph
       draw_traj_pending_sel()                                   // persistent selection window awaiting a click
       draw_traj_drag_rect()                                     // selection rectangle in progress, on top of the freshly redrawn plot
       draw_traj_handles()                                       // interval triangles on the borders (+ guide line while dragging)

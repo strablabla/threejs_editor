@@ -554,26 +554,38 @@ history cap.
 
 ### Fits
 
-**z(t)**, **|v|(t)** and **x–y** each have a **fit** row under their title:
+**z(t)**, **|v|(t)** and **x–y** each carry a **list of fits**, all drawn at once so they can
+be **compared** — e.g. an exponential on curve 1 and another on curve 3, or a linear and a
+polynomial on the same curve:
 
-`fit [model] [degree] on [all points | picked points] [pick] [clear] [☐ fit only]`
+```
+fits [+ fit] [☐ fit only]
+#1 [model] [degree] of [curve] on [all points | picked points] [pick] [clear] [×]
+#2 …
+```
 
+- **+ fit** adds a fit, **×** removes it (the others are renumbered).
 - **Models**: `mean` (constant, the former ⟨z⟩ line), `linear`, `polynomial` (degree 2 to 6)
   and `exponential` `a·exp(b·(x − x0)) + c`, with `x0` the first fitted point and the time
   constant `τ = 1/|b|` given alongside. Least squares, computed in the browser.
 - **Variable**: the **time** (a.u.) on z(t) and |v|(t); on x–y, **y as a function of x**.
-- **all points** — **one fit per tracked curve**, dashed in its color, over the **displayed
-  window** (zoom on a stretch to fit it alone; the whole curve on x–y).
-- **picked points** — **one fit through the points you click**: press **pick**, then a click
-  on a curve takes its **nearest sample** (ringed), a click on a ringed point removes it;
-  zooming is off while *pick* is on. **clear** removes them all. The formula and **R²** are
-  written **under the graph**, with the number of points still needed if there are too few.
-  The picks are cleared by *reset* and when a scene is loaded (the samples are gone).
+- **Curve**: **all curves**, the curves of **one color** (with their count), or **one curve**
+  alone (offered while at most 30 curves are tracked, labelled `curve k, m <mass>`, in its
+  color). Only the chosen curves are fitted, and only their points can be picked.
+- **all points** — **one fit per chosen curve**, over the **displayed window** (zoom on a
+  stretch to fit it alone; the whole curve on x–y).
+- **picked points** — **one fit through the points you click**: press that fit's **pick**,
+  then a click on a curve takes its **nearest sample** (ringed), a click on a ringed point
+  removes it; zooming is off while a *pick* is on (one per graph). **clear** removes that
+  fit's points. The picks are cleared by *reset* and when a scene is loaded.
+- Fits are told apart by their **dash pattern** (#1, #2…), curves by their **color**.
+- **Under the graph**, a table lists **every fit drawn**: pattern, number, curve, **formula**
+  and **R²** (up to 8 lines per fit, the rest by hovering).
 - **fit only** hides the curves and keeps the fits (the former *means only*).
-- **Hovering a fit line** shows its **formula** and **R²** (identical fits are grouped, ×N).
+- **Hovering a fit line** shows its number, formula and R².
 
-The settings of each graph travel with the scene; an older scene's *means only* comes back as
-`mean` + *fit only* on z(t).
+The fits of each graph travel with the scene; older scenes (one fit per graph, or *means
+only*) are converted.
 
 ### Choosing the tracked balls
 
@@ -1051,7 +1063,7 @@ animate()                              render loop (requestAnimationFrame)
 | `templates/main_menus.html`, `panel_*.html`, `interface.html` | Menu bar + panels + in-house Bootstrap dialog |
 | `static/js/init_scene.js` | Scene build, save/load (`get_scene_data`, `load_scene`) |
 | `static/js/objects_animation.js` | Physics engine: **Velocity Verlet**, Newtonian gravity, springs, collisions, **energies + graph** |
-| `static/js/traj_fit.js` | **Fits** of the Trajectories window (mean, linear, polynomial, exponential; all points or picked points) |
+| `static/js/traj_fit.js` | **Fits** of the Trajectories window: several per graph, compared in a table (mean, linear, polynomial, exponential; all points or picked points) |
 | `static/js/scene_params.js` | Global parameters (physics constants, flags) |
 | `static/js/experiment.js` | Experiment tab: repeated runs, kept and overlaid on the velocity / altitude histograms |
 | `static/js/basic_objects.js`, `objects_from_basic.js`, `make_objects.js` | 3D object factories |

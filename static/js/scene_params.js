@@ -134,10 +134,12 @@ show_energy_graph = false   // display of the energy time graph (Tools panel)
 show_velocity_hist = false  // display of the velocity magnitude histogram (Tools panel)
 show_trajectories = false   // display of the trajectories + MSD window (Monitoring)
 traj_show = { xy:true, z:false, msd:true, v:false }   // plots visible in the trajectories window (independent toggles -> all combinations) ; v = |velocity|(t)
-traj_fit = {                // fits of the Trajectories window, per graph (see traj_fit.js):
-      z:  { type:'mean', deg:2, scope:'all', only:false },   //  type none | mean | linear | poly | exp,
-      v:  { type:'none', deg:2, scope:'all', only:false },   //  deg for poly, scope all | picked,
-      xy: { type:'none', deg:2, scope:'all', only:false }    //  only = hide the curves, keep the fits
+traj_fit = {                // fits of the Trajectories window, per graph (see traj_fit.js): a LIST of fits,
+                            //  each { type none|mean|linear|poly|exp, deg, curve all|c:<color>|o:<name>,
+                            //  scope all|picked }; only = hide the curves, keep the fits
+      z:  { only:false, fits:[ { type:'mean', deg:2, curve:'all', scope:'all' } ] },
+      v:  { only:false, fits:[] },
+      xy: { only:false, fits:[] }
 }
 traj_color_sort = 'color'   // « suivre par couleur » listing: 'color' (compact grid) | 'mass' | 'v0' (one color per line, sorted, value shown)
 show_altitude_hist = false  // display of the number-of-particles vs altitude histogram (Monitoring)
