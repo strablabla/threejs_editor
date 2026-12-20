@@ -545,6 +545,12 @@ with **four graphs toggled independently** (all combinations are possible):
   (∝ t²) at short times then **diffusive** (∝ t) at long times (Brownian motion);
 - **|v|(t)** — the **velocity magnitude** vs time.
 
+**Resizing**: the **grip in the bottom-right corner** enlarges the window — dragging right
+widens every graph, dragging down makes them taller (the extra height shared between the
+graphs shown); **double-click** on it goes back to the default size. The canvases are
+resized for real, so curves, fits and labels stay sharp; the window never goes below the
+bottom of the browser window. The size travels with the scene.
+
 The whole window is **in English**. The three time graphs — z(t), MSD, |v|(t) — carry a
 **graduated time axis in seconds**, with the unit **`t (s)`** written under the **last
 graduation**; the total elapsed time stays in the header (`t = … a.u. (h:m:s)`, 1 a.u. =

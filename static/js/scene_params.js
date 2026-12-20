@@ -141,6 +141,7 @@ traj_fit = {                // fits of the Trajectories window, per graph (see t
       v:  { only:false, fits:[] },
       xy: { only:false, fits:[] }
 }
+traj_box_size = { w:300, f:1 }   // Trajectories window: width of the graphs (px) and height factor (resize grip)
 traj_color_sort = 'color'   // « suivre par couleur » listing: 'color' (compact grid) | 'mass' | 'v0' (one color per line, sorted, value shown)
 show_altitude_hist = false  // display of the number-of-particles vs altitude histogram (Monitoring)
 show_report = false         // display of the « Compte rendu » window (Monitoring) — editor + graph snapshots
@@ -222,7 +223,7 @@ PERSISTED_DYNAMICS = [
       'show_energy_graph', 'show_velocity_hist', 'show_altitude_hist',
       'show_trajectories', 'show_report', 'show_speeds',
       // selections INSIDE the monitoring windows
-      'traj_fit', 'traj_color_sort', 'traj_colors_open', 'traj_modes_open',
+      'traj_fit', 'traj_box_size', 'traj_color_sort', 'traj_colors_open', 'traj_modes_open',
       'alt_color_filter', 'velo_color_filter',
       // Initialisation tab
       'speed_color_filter', 'flatten_z_level', 'z_distrib', 'z_uniform_max', 'hand_balls_on_ground',

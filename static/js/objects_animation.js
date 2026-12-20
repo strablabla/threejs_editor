@@ -1979,6 +1979,92 @@ function apply_traj_mode(){                                 // shows/hides each 
       var wv  = document.getElementById('traj_v_wrap');   if (wv){  wv.style.display  = traj_show.v   ? '' : 'none' }
 }
 
+//---- size of the Trajectories window (resize grip, bottom-right corner)
+
+var TRAJ_CANVAS_BASE = { traj_canvas:[300,200], z_canvas:[300,150], msd_canvas:[300,150], v_canvas:[300,150] }
+
+function apply_traj_box_size(){
+
+      /*
+      The window's size is that of its graphs: traj_box_size.w is the width of every graph
+      (px), traj_box_size.f scales their heights (1 = 200 px for x–y, 150 px for the others).
+      The canvases are resized for real (not stretched by CSS), so the curves, fits and axis
+      labels stay sharp. Clamped so that the window fits in the browser window.
+      */
+
+      if (typeof traj_box_size !== 'object' || !traj_box_size){ traj_box_size = { w:300, f:1 } }
+      var sz = traj_box_size
+      sz.w = Math.round(Math.max(240, Math.min(window.innerWidth - 40, +sz.w || 300)))
+      sz.f = Math.max(0.6, Math.min(8, +sz.f || 1))
+      function set(f){
+            for (var id in TRAJ_CANVAS_BASE){
+                  var cv = document.getElementById(id); if (!cv){ continue }
+                  var w = sz.w, h = Math.round(TRAJ_CANVAS_BASE[id][1]*f)
+                  if (cv.width !== w){ cv.width = w }
+                  if (cv.height !== h){ cv.height = h }
+            }
+      }
+      set(sz.f)
+      var box = document.getElementById('trajectories_box')
+      if (box && box.offsetParent !== null){                 // visible: keep its bottom inside the window
+            var over = box.getBoundingClientRect().bottom - (window.innerHeight - 8)
+            var H0 = traj_visible_base_height()
+            if (over > 0 && H0 > 0){ sz.f = Math.max(0.6, sz.f - over/H0); set(sz.f) }
+      }
+      if (typeof draw_trajectories === 'function' && typeof show_trajectories !== 'undefined' && show_trajectories){ draw_trajectories() }
+}
+
+function traj_visible_base_height(){                       // sum of the base heights of the graphs shown
+      var h = 0
+      for (var id in TRAJ_CANVAS_BASE){
+            var cv = document.getElementById(id)
+            if (cv && cv.offsetParent !== null){ h += TRAJ_CANVAS_BASE[id][1] }
+      }
+      return h
+}
+
+function setup_traj_box_resize(){
+
+      /*
+      Grip in the bottom-right corner: dragging right widens every graph, dragging down makes
+      them taller (the extra height is shared between the graphs shown). Double-click: back to
+      the default size. The window stops the mouse events from reaching the scene (bubbling),
+      so the drag is followed in the CAPTURE phase on window -- it keeps working when the
+      cursor passes over the window itself, while shrinking.
+      */
+
+      var box = document.getElementById('trajectories_box'); if (!box || document.getElementById('traj_resize')){ return }
+      var grip = document.createElement('div')
+      grip.id = 'traj_resize'
+      grip.title = 'resize the graphs (drag) · double-click = default size'
+      grip.style.cssText = 'position:absolute; right:1px; bottom:1px; width:15px; height:15px; cursor:nwse-resize; z-index:3; '
+                         + 'border-radius:0 0 4px 0; background:repeating-linear-gradient(135deg, transparent 0 2px, #999 2px 3px)'
+      box.appendChild(grip)
+      var drag = null
+      grip.addEventListener('mousedown', function(e){
+            drag = { x:e.clientX, y:e.clientY, w:traj_box_size.w, f:traj_box_size.f, H0:traj_visible_base_height() || 150 }
+            e.preventDefault(); e.stopPropagation()
+      })
+      window.addEventListener('mousemove', function(e){
+            if (!drag){ return }
+            traj_box_size.w = drag.w + (e.clientX - drag.x)
+            traj_box_size.f = drag.f + (e.clientY - drag.y)/drag.H0
+            apply_traj_box_size()
+            e.preventDefault()
+      }, true)
+      window.addEventListener('mouseup', function(){
+            if (!drag){ return }
+            drag = null
+            if (typeof save_monitoring_prefs === 'function'){ save_monitoring_prefs() }
+      }, true)
+      grip.addEventListener('dblclick', function(e){
+            e.stopPropagation()
+            traj_box_size = { w:300, f:1 }
+            apply_traj_box_size()
+            if (typeof save_monitoring_prefs === 'function'){ save_monitoring_prefs() }
+      })
+}
+
 function reset_trajectory(obj){                             // (re)starts recording from the current position
       obj.traj = { x:[], y:[], z:[], msd:[], v:[], hid:[], x0:null, y0:null, z0:null, zsum:0, zcount:0, vsum:0, vcount:0 }  // hid[k]=true if sample k was recorded while HIDDEN (un-checked) -> drawn dashed. zsum/zcount & vsum/vcount: ⟨z⟩ / ⟨|v|⟩ since reset
 }

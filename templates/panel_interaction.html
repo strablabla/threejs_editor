@@ -447,6 +447,7 @@
         if (typeof apply_traj_colors_open === 'function'){ apply_traj_colors_open() }
         if (typeof apply_traj_color_sort === 'function'){ apply_traj_color_sort() }
         if (typeof apply_traj_modes_open === 'function'){ apply_traj_modes_open() }
+        if (typeof apply_traj_box_size === 'function'){ apply_traj_box_size() }   // the scene's own window size
         if (typeof report_set_visible === 'function'){ report_set_visible(show_report) }
         $('#chk_trajectories').prop('checked', show_trajectories).trigger('change')
     }
@@ -612,6 +613,7 @@
         if (show_trajectories){
               reset_all_trajectories()                      // restart from a blank plot
               $('#trajectories_box').show()
+              if (typeof apply_traj_box_size === 'function'){ apply_traj_box_size() }
               if (typeof apply_traj_mode === 'function'){ apply_traj_mode() }
               draw_trajectories()
         } else {
@@ -697,6 +699,7 @@
     // rectangle on a graph; the wheel over the window used to zoom the scene).
     // We do NOT block 'click': the .mon_close close cross is a DELEGATED handler on document.
     $('#trajectories_box').on('mousedown mousemove mouseup dblclick wheel mousewheel DOMMouseScroll', function(e){ e.stopPropagation() })
+    if (typeof setup_traj_box_resize === 'function'){ setup_traj_box_resize(); apply_traj_box_size() }   // resize grip, bottom-right
     // Same isolation for the altitude histogram: its canvas now has draggable z-window handles.
     $('#altitude_hist_box').on('mousedown mousemove mouseup dblclick wheel mousewheel DOMMouseScroll', function(e){ e.stopPropagation() })
     // Idem for the velocity histogram, which now has draggable |v|-window handles too.
