@@ -1991,6 +1991,7 @@ function reset_all_trajectories(){
       sim_time = 0                                                      // the timer restarts with the plots ("since the last Reset")
       traj_t = []                                                       // ... and so does the sample -> time table
       var t = acquired_objects(); for (var i=0;i<t.length;i++){ reset_trajectory(t[i]) }  // Reset zeroes ALL curves (visible AND hidden)
+      if (typeof traj_pick_clear === 'function'){ traj_pick_clear(); traj_fit_reset_cache() }   // the picked samples are gone
 }
 
 function record_trajectories(){                             // called each animation frame
@@ -2215,8 +2216,6 @@ function draw_follow_icon(ctx, x, y, moving){
       }
       ctx.restore()
 }
-var traj_z_means = []                                       // ⟨z⟩ lines of the last drawing: {y (canvas px), value, mass, radius, color} -> hover tooltip
-var traj_v_means = []                                       // ⟨|v|⟩ lines of the last drawing (same shape) -> hover tooltip on v(t)
 var _traj_zoom_setup = false
 
 function clear_traj_zoom(){ traj_zoom = { xy:null, z:null, msd:null, v:null }; traj_sel = { xy:null, z:null, msd:null, v:null } }
@@ -2445,37 +2444,6 @@ function _bind_traj_zoom(canvasId, key){
       })
 }
 
-function _bind_traj_means_hover(canvasId, viewKey, getMeans, label){
-
-      /*
-      Hover over the mean lines of a graph (⟨z⟩ on z(t), ⟨|v|⟩ on v(t)): tooltip with
-      color + mass + radius + current mean. Separate from the zoom handler (same canvas):
-      the zoom acts during a drag (traj_drag), the hover only outside a drag. Groups nearby
-      lines by (color, mass, radius) — cf. show_traj_tooltip.
-      */
-
-      var cv = document.getElementById(canvasId); if (!cv){ return }
-      var THRESH = 5                                          // vertical capture distance (canvas px)
-      function pos(e){ var r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height } }
-      cv.addEventListener('mousemove', function(e){
-            if (traj_drag){ hide_traj_tooltip(); return }     // in the middle of a zoom/pan -> no tooltip
-            var v = traj_view[viewKey], p = pos(e), means = getMeans()
-            if (!v || p.x<v.L || p.x>v.L+v.W){ hide_traj_tooltip(); return }
-            var groups = {}, order = []                       // groups the means in range by (color+mass+radius)
-            for (var i=0;i<means.length;i++){
-                  var m = means[i]
-                  if (Math.abs(m.y - p.y) > THRESH){ continue }
-                  var key = m.color + '|' + m.mass + '|' + m.radius
-                  if (!groups[key]){ groups[key] = { color:m.color, mass:m.mass, radius:m.radius, sum:0, count:0 }; order.push(key) }
-                  groups[key].sum += m.value; groups[key].count++
-            }
-            if (!order.length){ hide_traj_tooltip(); return }
-            order.sort()                                       // stable order from one hover to the next
-            show_traj_tooltip(e.clientX, e.clientY, order.slice(0,6).map(function(k){ return groups[k] }), label)
-      })
-      cv.addEventListener('mouseleave', hide_traj_tooltip)
-}
-
 // Hover over the CURVES themselves (not a mean line): at the cursor's x = sample index, take each
 // tracked curve's value and, if its pixel y is close to the cursor, show the tooltip. Used for v(t),
 // which has no visible mean line — hovering a curve then identifies it (color/mass/radius) and gives
@@ -2489,6 +2457,8 @@ function _bind_traj_curve_hover(canvasId, viewKey, field, label){
             var v = traj_view[viewKey]; if (!v){ hide_traj_tooltip(); return }
             var p = pos(e)
             if (p.x < v.L || p.x > v.L+v.W || p.y < v.T || p.y > v.T+v.H){ hide_traj_tooltip(); return }
+            var fh = (typeof traj_fit_hover === 'function') ? traj_fit_hover(viewKey, v, p) : ''
+            if (fh){ show_traj_fit_tooltip(e.clientX, e.clientY, fh); return }   // on a fit line: its formula
             var idxF = traj_data_x(v, p.x)                     // data x = sample index (float)
             var t = tracked_objects(), groups = {}, order = [], hoveredT = null
             for (var i=0;i<t.length;i++){
@@ -2509,12 +2479,46 @@ function _bind_traj_curve_hover(canvasId, viewKey, field, label){
       cv.addEventListener('mouseleave', hide_traj_tooltip)
 }
 
+function _bind_traj_fit_hover_xy(){                         // x–y: only the fit lines are hoverable
+      var cv = document.getElementById('traj_canvas'); if (!cv){ return }
+      cv.addEventListener('mousemove', function(e){
+            if (traj_drag){ hide_traj_tooltip(); return }
+            var r = cv.getBoundingClientRect(), p = { x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height }
+            var fh = traj_fit_hover('xy', traj_view.xy, p)
+            if (fh){ show_traj_fit_tooltip(e.clientX, e.clientY, fh) } else { hide_traj_tooltip() }
+      })
+      cv.addEventListener('mouseleave', hide_traj_tooltip)
+}
+
+function _bind_traj_pick(canvasId, viewKey){
+
+      /*
+      « pick » mode of the fits: a click adds / removes a point instead of zooming. Registered
+      in the CAPTURE phase and stopped there, so the zoom handlers of the same canvas never
+      see the click while the mode is armed.
+      */
+
+      var cv = document.getElementById(canvasId); if (!cv){ return }
+      function armed(){ return traj_pick_on[viewKey] && traj_fit_cfg(viewKey).scope === 'picked' }
+      cv.addEventListener('mousedown', function(e){
+            if (!armed() || e.button !== 0){ return }
+            e.stopImmediatePropagation(); e.preventDefault()
+            var r = cv.getBoundingClientRect()
+            if (traj_pick_at(viewKey, { x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height })){ draw_trajectories() }
+      }, true)
+      ;['mouseup', 'click', 'dblclick'].forEach(function(ev){
+            cv.addEventListener(ev, function(e){ if (armed()){ e.stopImmediatePropagation() } }, true)
+      })
+}
+
 function setup_traj_zoom(){                                 // idempotent: attaches the handlers only once
       if (_traj_zoom_setup){ return }
       _traj_zoom_setup = true
       _bind_traj_zoom('traj_canvas','xy'); _bind_traj_zoom('z_canvas','z'); _bind_traj_zoom('msd_canvas','msd'); _bind_traj_zoom('v_canvas','v')
-      _bind_traj_means_hover('z_canvas', 'z', function(){ return traj_z_means }, '⟨z⟩')   // z(t) has a visible ⟨z⟩ line
-      _bind_traj_curve_hover('v_canvas', 'v', 'v', '|v|')                                  // v(t): hover the curves directly (instantaneous |v| + time)
+      _bind_traj_curve_hover('z_canvas', 'z', 'z', 'z')                                    // a fit line first (formula), else the curve (value + time)
+      _bind_traj_curve_hover('v_canvas', 'v', 'v', '|v|')
+      _bind_traj_fit_hover_xy()
+      _bind_traj_pick('traj_canvas', 'xy'); _bind_traj_pick('z_canvas', 'z'); _bind_traj_pick('v_canvas', 'v')
 }
 
 function draw_trajectories(){
@@ -2525,6 +2529,10 @@ function draw_trajectories(){
       update_traj_time()
       var t = tracked_objects()
       if (typeof exp_traj_ghosts === 'function'){ t = exp_traj_ghosts().concat(t) }   // the Experiment tab's kept runs, drawn first (under)
+      traj_fits = { xy:[], z:[], v:[] }                         // fit lines of this drawing (hover)
+      var fcfg = { xy:traj_fit_cfg('xy'), z:traj_fit_cfg('z'), v:traj_fit_cfg('v') }
+      function fit_each(view){ return fcfg[view].type !== 'none' && fcfg[view].scope === 'all' }
+      function fit_hide(view){ return fcfg[view].only && fcfg[view].type !== 'none' }   // « fit only »: the curves are hidden
 
       //---- window 1: trajectories (x-y projection, isotropic scale if no zoom) ----
       var cv = document.getElementById('traj_canvas')
@@ -2552,12 +2560,16 @@ function draw_trajectories(){
                   ctx.save(); ctx.beginPath(); ctx.rect(L,T,PW,PH); ctx.clip()          // only shows the interior (useful when zoomed)
                   for (var i=0;i<t.length;i++){ var tr=t[i].traj; if(!tr||tr.x.length<2)continue
                         var n=tr.x.length, st=traj_stride(n), col=traj_color(t[i])
-                        var XY=[], HD=[]
-                        for (var k=0;k<n;k+=st){ XY.push({x:PX(tr.x[k]),y:PY(tr.y[k])}); HD.push(!!(tr.hid&&tr.hid[k])) }
-                        XY.push({x:PX(tr.x[n-1]),y:PY(tr.y[n-1])}); HD.push(!!(tr.hid&&tr.hid[n-1]))   // last point
-                        stroke_traj_curve(ctx, XY, HD, col)
-                        ctx.fillStyle=col; ctx.beginPath(); ctx.arc(PX(tr.x[n-1]),PY(tr.y[n-1]),3,0,2*Math.PI); ctx.fill()
+                        if (!fit_hide('xy')){
+                              var XY=[], HD=[]
+                              for (var k=0;k<n;k+=st){ XY.push({x:PX(tr.x[k]),y:PY(tr.y[k])}); HD.push(!!(tr.hid&&tr.hid[k])) }
+                              XY.push({x:PX(tr.x[n-1]),y:PY(tr.y[n-1])}); HD.push(!!(tr.hid&&tr.hid[n-1]))   // last point
+                              stroke_traj_curve(ctx, XY, HD, col)
+                              ctx.fillStyle=col; ctx.beginPath(); ctx.arc(PX(tr.x[n-1]),PY(tr.y[n-1]),3,0,2*Math.PI); ctx.fill()
+                        }
+                        if (fit_each('xy')){ draw_traj_fit_xy(ctx, t[i], PX, PY, col) }
                   }
+                  if (fcfg.xy.scope === 'picked'){ draw_traj_picks(ctx, 'xy', PX, PY) }
                   ctx.restore()
             } else { traj_view.xy = null }
       }
@@ -2567,7 +2579,6 @@ function draw_trajectories(){
       if (cvz){
             var cz = cvz.getContext('2d'), Wz=cvz.width, Hz=cvz.height
             cz.clearRect(0,0,Wz,Hz)
-            traj_z_means = []                                // hoverable ⟨z⟩ lines (repopulated on each drawing)
             var nz=0, zmax=0                                 // y axis anchored at 0 (zmin = 0)
             for (var i=0;i<t.length;i++){ var tr=t[i].traj; if(!tr||!tr.z||!tr.z.length)continue
                   if(tr.z.length>nz)nz=tr.z.length
@@ -2585,26 +2596,19 @@ function draw_trajectories(){
                   for (var g=0;g<=4;g++){ var v=dz.b0+(dz.b1-dz.b0)*g/4, y=ZY(v); cz.strokeStyle='#eee'; cz.lineWidth=1
                         cz.beginPath(); cz.moveTo(L,y); cz.lineTo(L+PW,y); cz.stroke(); cz.fillText(fmt_energy(v),L-4,y) }
                   cz.save(); cz.beginPath(); cz.rect(L,T,PW,PH); cz.clip()
-                  var means_only = (typeof z_means_only !== 'undefined' && z_means_only)
                   for (var i=0;i<t.length;i++){ var tr=t[i].traj; if(!tr||!tr.z||tr.z.length<2)continue
                         var n=tr.z.length, st=traj_stride(n), col=traj_color(t[i])
-                        //--- z(t): curve (hidden in "means only" mode)
-                        if (!means_only){
+                        //--- z(t): curve (hidden in « fit only » mode)
+                        if (!fit_hide('z')){
                               var XY=[], HD=[]
                               for (var k=0;k<n;k+=st){ XY.push({x:ZX(k),y:ZY(tr.z[k])}); HD.push(!!(tr.hid&&tr.hid[k])) }
                               XY.push({x:ZX(n-1),y:ZY(tr.z[n-1])}); HD.push(!!(tr.hid&&tr.hid[n-1]))   // last point
                               stroke_traj_curve(cz, XY, HD, col)
                         }
-                        //--- ⟨z⟩ mean since the reset: dashed with the curve, solid if displayed alone
-                        if (tr.zcount > 0 && !t[i]._ghost){                 // a kept run: its curve only
-                              var zmean=tr.zsum/tr.zcount, yzmean=ZY(zmean)
-                              traj_z_means.push({ y:yzmean, value:zmean, mass:t[i].mass, radius:t[i].radius, color:col })   // for the hover tooltip
-                              cz.strokeStyle=col; cz.lineWidth=1.5
-                              if (!means_only){ cz.lineWidth=1; cz.setLineDash([4,3]) }
-                              cz.beginPath(); cz.moveTo(L,yzmean); cz.lineTo(L+PW,yzmean); cz.stroke()
-                              cz.setLineDash([])
-                        }
+                        //--- fit over the displayed window (the mean is the degree-0 one)
+                        if (fit_each('z')){ draw_traj_fit_time(cz, 'z', t[i], n, dz.a0, dz.a1, ZX, ZY, col) }
                   }
+                  if (fcfg.z.scope === 'picked'){ draw_traj_picks(cz, 'z', ZX, ZY) }
                   cz.restore()
                   draw_traj_time_axis(cz, L, T, PW, PH, dz.a0, dz.a1, nz)   // time graduations + « t (s) »
             } else { traj_view.z = null }
@@ -2666,20 +2670,17 @@ function draw_trajectories(){
                   for (var g=0;g<=4;g++){ var v=dvv.b0+(dvv.b1-dvv.b0)*g/4, y=VY(v); c3.strokeStyle='#eee'; c3.lineWidth=1
                         c3.beginPath(); c3.moveTo(L,y); c3.lineTo(L+PW,y); c3.stroke(); c3.fillText(fmt_energy(v),L-4,y) }
                   c3.save(); c3.beginPath(); c3.rect(L,T,PW,PH); c3.clip()
-                  traj_v_means = []                                // hoverable ⟨|v|⟩ lines (repopulated on each drawing)
                   for (var i=0;i<t.length;i++){ var tr=t[i].traj; if(!tr||!tr.v||tr.v.length<2)continue
                         var n=tr.v.length, st=traj_stride(n), colv=traj_color(t[i])
-                        var XY=[], HD=[]
-                        for (var k=0;k<n;k+=st){ XY.push({x:VX(k),y:VY(tr.v[k])}); HD.push(!!(tr.hid&&tr.hid[k])) }
-                        XY.push({x:VX(n-1),y:VY(tr.v[n-1])}); HD.push(!!(tr.hid&&tr.hid[n-1]))   // last point
-                        stroke_traj_curve(c3, XY, HD, colv)
-                        //--- ⟨|v|⟩ mean since the reset: NO visible line on v(t) (per request),
-                        //    but keep an invisible hover target at the mean level for the tooltip
-                        if (tr.vcount > 0 && !t[i]._ghost){
-                              var vmean=tr.vsum/tr.vcount
-                              traj_v_means.push({ y:VY(vmean), value:vmean, mass:t[i].mass, radius:t[i].radius, color:colv })
+                        if (!fit_hide('v')){
+                              var XY=[], HD=[]
+                              for (var k=0;k<n;k+=st){ XY.push({x:VX(k),y:VY(tr.v[k])}); HD.push(!!(tr.hid&&tr.hid[k])) }
+                              XY.push({x:VX(n-1),y:VY(tr.v[n-1])}); HD.push(!!(tr.hid&&tr.hid[n-1]))   // last point
+                              stroke_traj_curve(c3, XY, HD, colv)
                         }
+                        if (fit_each('v')){ draw_traj_fit_time(c3, 'v', t[i], n, dvv.a0, dvv.a1, VX, VY, colv) }
                   }
+                  if (fcfg.v.scope === 'picked'){ draw_traj_picks(c3, 'v', VX, VY) }
                   c3.restore()
                   draw_traj_time_axis(c3, L, T, PW, PH, dvv.a0, dvv.a1, nmaxv)   // time graduations + « t (s) »
             } else { traj_view.v = null }

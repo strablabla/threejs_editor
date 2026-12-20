@@ -443,7 +443,7 @@
         $('#chk_velocity_hist').prop('checked', show_velocity_hist).trigger('change')
         $('#chk_altitude_hist').prop('checked', show_altitude_hist).trigger('change')
         if (typeof highlight_traj_mode === 'function'){ highlight_traj_mode() }
-        if (typeof highlight_z_means === 'function'){ highlight_z_means() }
+        if (typeof traj_fit_sync_bars === 'function'){ traj_fit_sync_bars() }   // the scene's own fit settings
         if (typeof apply_traj_colors_open === 'function'){ apply_traj_colors_open() }
         if (typeof apply_traj_color_sort === 'function'){ apply_traj_color_sort() }
         if (typeof apply_traj_modes_open === 'function'){ apply_traj_modes_open() }
@@ -650,19 +650,7 @@
         if (typeof save_monitoring_prefs === 'function'){ save_monitoring_prefs() }
     })
     highlight_traj_mode()
-    // z(t): only show the ⟨z⟩ means (hides the curves)
-    if (typeof z_means_only === 'undefined'){ z_means_only = false }
-    window.highlight_z_means = function(){
-        $('#btn_z_means').css({'font-weight': z_means_only ? 'bold' : 'normal', 'background': z_means_only ? '#cfe3ff' : ''})
-    }
-    $('#btn_z_means').on('click', function(){
-        z_means_only = !z_means_only
-        this.blur()
-        highlight_z_means()
-        if (typeof draw_trajectories === 'function'){ draw_trajectories() }
-        save_monitoring_prefs()
-    })
-    highlight_z_means()
+    if (typeof traj_fit_build_bars === 'function'){ traj_fit_build_bars() }   // fit controls of z(t), |v|(t), x–y
     $('#btn_reset_traj').on('click', function(){            // reset all trajectories (origin = current position)
         reset_all_trajectories()
         draw_trajectories()

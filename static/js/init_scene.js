@@ -365,6 +365,11 @@ function restore_dynamics(d){
       // The four needing a conversion on the way in -- mirror of get_scene_data().
       if (d.attract_strength !== undefined){ attract_strength_one_over_r2 = d.attract_strength }   // JSON key differs
       if (d.altitude_fit_expr !== undefined){ altitude_fit_expr = d.altitude_fit_expr }
+      if (d.traj_fit === undefined && d.z_means_only !== undefined){   // older scene: « means only » on z(t)
+            traj_fit = JSON.parse(JSON.stringify(traj_fit))
+            traj_fit.z = { type:'mean', deg:2, scope:'all', only:!!d.z_means_only }
+      }
+      if (typeof traj_pick_clear === 'function'){ traj_pick_clear() }   // the picks belonged to the previous curves
       if (d.traj_show){                                 // key by key: an older scene may not have them all
             var tkeys = ['xy', 'z', 'msd', 'v']
             for (var ti in tkeys){ if (d.traj_show[tkeys[ti]] !== undefined){ traj_show[tkeys[ti]] = d.traj_show[tkeys[ti]] } }

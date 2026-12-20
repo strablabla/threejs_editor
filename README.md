@@ -540,8 +540,7 @@ with **four graphs toggled independently** (all combinations are possible):
 
 - **Trajectories** — the **x-y path** of each tracked ball (isotropic scale in auto view,
   dot = current position);
-- **z(t)** — the **altitude** vs time; a dashed **⟨z⟩** line gives the
-  **mean** since the last *reset*;
+- **z(t)** — the **altitude** vs time (with a **mean** line by default, see *Fits*);
 - **MSD** — the **mean squared displacement `|r−r₀|²`** vs time: **ballistic** signature
   (∝ t²) at short times then **diffusive** (∝ t) at long times (Brownian motion);
 - **|v|(t)** — the **velocity magnitude** vs time.
@@ -552,6 +551,29 @@ graduation**; the total elapsed time stays in the header (`t = … a.u. (h:m:s)`
 100 ms). The index → time conversion uses a **timestamp recorded per sample** (`traj_t`),
 aligned on the latest sample, so it stays exact for a curve acquired later or trimmed by the
 history cap.
+
+### Fits
+
+**z(t)**, **|v|(t)** and **x–y** each have a **fit** row under their title:
+
+`fit [model] [degree] on [all points | picked points] [pick] [clear] [☐ fit only]`
+
+- **Models**: `mean` (constant, the former ⟨z⟩ line), `linear`, `polynomial` (degree 2 to 6)
+  and `exponential` `a·exp(b·(x − x0)) + c`, with `x0` the first fitted point and the time
+  constant `τ = 1/|b|` given alongside. Least squares, computed in the browser.
+- **Variable**: the **time** (a.u.) on z(t) and |v|(t); on x–y, **y as a function of x**.
+- **all points** — **one fit per tracked curve**, dashed in its color, over the **displayed
+  window** (zoom on a stretch to fit it alone; the whole curve on x–y).
+- **picked points** — **one fit through the points you click**: press **pick**, then a click
+  on a curve takes its **nearest sample** (ringed), a click on a ringed point removes it;
+  zooming is off while *pick* is on. **clear** removes them all. The formula and **R²** are
+  written **under the graph**, with the number of points still needed if there are too few.
+  The picks are cleared by *reset* and when a scene is loaded (the samples are gone).
+- **fit only** hides the curves and keeps the fits (the former *means only*).
+- **Hovering a fit line** shows its **formula** and **R²** (identical fits are grouped, ×N).
+
+The settings of each graph travel with the scene; an older scene's *means only* comes back as
+`mean` + *fit only* on z(t).
 
 ### Choosing the tracked balls
 
@@ -585,10 +607,8 @@ a ball's velocity is drawn (creation, *reinitialize speeds*) or when a scene is 
 
 ### Tooltips
 
-- **z(t)** — hovering the **⟨z⟩** line shows a bubble **color — mass — radius — ⟨z⟩**.
-  Balls of the same color/mass/radius are **grouped** into a single line (mean of the
-  means, with **×N**).
-- **|v|(t)** — hovering a **curve** gives the **instantaneous** velocity at that point plus
+- **Fit lines** (z(t), |v|(t), x–y) — formula and R² of the hovered fit, see *Fits*.
+- **z(t)** and **|v|(t)** — hovering a **curve** gives the **instantaneous** value at that point plus
   the **time** of the sample, as a header line `t = … a.u. (… s)`, then **color — mass —
   radius — |v|**. *(It used to show the mean ⟨|v|⟩ since the reset, which said nothing about
   the point under the cursor.)*
@@ -799,7 +819,7 @@ with its **Strength** (sign included), its **softening ε**, the **Fast collisio
 **Initialisation** parameters (`Random`, `Strength`, `z component`, vertical distribution and its bounds), the **height of the next
 track segments** (`track_height`) — **and** the
 display toggles of **Monitoring** (`energy graph`, `velocity histogram`, `altitude histogram`,
-`trajectories`), plus the selections *inside* those windows (which plots, ⟨z⟩ only, the
+`trajectories`), plus the selections *inside* those windows (which plots, the fits, the
 `sort by` listing of the tracked colors). On load, these values are **restored** and the
 panel + the monitoring windows **update** automatically. Reloading a scene
 thus restores exactly the experiment as it had been set up.
@@ -1031,6 +1051,7 @@ animate()                              render loop (requestAnimationFrame)
 | `templates/main_menus.html`, `panel_*.html`, `interface.html` | Menu bar + panels + in-house Bootstrap dialog |
 | `static/js/init_scene.js` | Scene build, save/load (`get_scene_data`, `load_scene`) |
 | `static/js/objects_animation.js` | Physics engine: **Velocity Verlet**, Newtonian gravity, springs, collisions, **energies + graph** |
+| `static/js/traj_fit.js` | **Fits** of the Trajectories window (mean, linear, polynomial, exponential; all points or picked points) |
 | `static/js/scene_params.js` | Global parameters (physics constants, flags) |
 | `static/js/experiment.js` | Experiment tab: repeated runs, kept and overlaid on the velocity / altitude histograms |
 | `static/js/basic_objects.js`, `objects_from_basic.js`, `make_objects.js` | 3D object factories |

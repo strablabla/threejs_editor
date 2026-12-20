@@ -134,7 +134,11 @@ show_energy_graph = false   // display of the energy time graph (Tools panel)
 show_velocity_hist = false  // display of the velocity magnitude histogram (Tools panel)
 show_trajectories = false   // display of the trajectories + MSD window (Monitoring)
 traj_show = { xy:true, z:false, msd:true, v:false }   // plots visible in the trajectories window (independent toggles -> all combinations) ; v = |velocity|(t)
-z_means_only = false        // z(t): show only the means ⟨z⟩ (hides the z(t) curves)
+traj_fit = {                // fits of the Trajectories window, per graph (see traj_fit.js):
+      z:  { type:'mean', deg:2, scope:'all', only:false },   //  type none | mean | linear | poly | exp,
+      v:  { type:'none', deg:2, scope:'all', only:false },   //  deg for poly, scope all | picked,
+      xy: { type:'none', deg:2, scope:'all', only:false }    //  only = hide the curves, keep the fits
+}
 traj_color_sort = 'color'   // « suivre par couleur » listing: 'color' (compact grid) | 'mass' | 'v0' (one color per line, sorted, value shown)
 show_altitude_hist = false  // display of the number-of-particles vs altitude histogram (Monitoring)
 show_report = false         // display of the « Compte rendu » window (Monitoring) — editor + graph snapshots
@@ -216,7 +220,7 @@ PERSISTED_DYNAMICS = [
       'show_energy_graph', 'show_velocity_hist', 'show_altitude_hist',
       'show_trajectories', 'show_report', 'show_speeds',
       // selections INSIDE the monitoring windows
-      'z_means_only', 'traj_color_sort', 'traj_colors_open', 'traj_modes_open',
+      'traj_fit', 'traj_color_sort', 'traj_colors_open', 'traj_modes_open',
       'alt_color_filter', 'velo_color_filter',
       // Initialisation tab
       'speed_color_filter', 'flatten_z_level', 'z_distrib', 'z_uniform_max', 'hand_balls_on_ground',
