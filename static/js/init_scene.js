@@ -309,6 +309,12 @@ function load_chains(msg){
       // The elastics were just rebuilt from scratch, hence opaque: a transparent shell would
       // come back as see-through balls inside a cage of solid tubes. Repaint from the value
       // kept on the descriptor.
+      for (var idc2 in seenc){                                  // same for a see-through crystal
+            var opc = seenc[idc2].op
+            if (opc !== undefined && opc < 1 && typeof crystal_set_opacity === 'function'){
+                  crystal_set_opacity(seenc[idc2].id, opc)
+            }
+      }
       for (var idb2 in seenb){
             var op = seenb[idb2].op
             if (op !== undefined && op < 1 && typeof bubble_set_opacity === 'function'){

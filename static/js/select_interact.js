@@ -27,10 +27,13 @@ function color_pairs_in_blue(){
               // A bubble may carry its own colors (Bubble tab of the right-click menu): col for
               // its balls, ecol for its elastics. Kept on the descriptor, which is saved on each
               // ball, so they survive a reload -- the elastics are rebuilt from scratch.
+              // A crystal may carry one color too (Crystal > Attributes), for atoms and elastics.
               var d = (p.bubble_id !== undefined && p[0] && p[0].bubble) ? p[0].bubble : null
+              var dc = (p.crystal_id !== undefined && p[0] && p[0].crystal) ? p[0].crystal : null
               var hex = color_harmonic_pairs_pale_blue
               if (d && j < 2 && d.col !== undefined){ hex = d.col; o.currentHex = hex }   // "real" color: restored after a highlight
               if (d && j === 2 && d.ecol !== undefined){ hex = d.ecol }
+              if (dc && dc.col !== undefined){ hex = dc.col; if (j < 2){ o.currentHex = hex } }
               o.material.color.setHex(hex)
           }
       }

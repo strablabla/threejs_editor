@@ -341,60 +341,81 @@ function bs_prompt(title, message, defaultValue, onOk, onCancel){
   }
   function crystal_ctx_rows($C, obj){
         /*
-        Parameters of the whole crystal the clicked atom belongs to. Stiffnesses and the
-        lattice constant are applied live (shape and velocities kept): changing the lattice
-        constant puts the crystal under tension or compression at once. Dimensions need a
-        rebuild, hence the separate button.
+        Parameters of the whole crystal the clicked atom belongs to, in three sub-tabs:
+        Params (stiffnesses and lattice constant, applied live with shape and velocities kept,
+        plus the base anchor and the thermal agitation), Attributes (color and opacity of the
+        atoms and their elastics) and Dim (number of atoms, which needs a rebuild).
         */
         var c = obj.crystal
-        num_row($C, 'stiffness',      function(){ return c.k },  function(v){ crystal_apply(c.id, v, c.l0) })
-        num_row($C, 'lattice const.', function(){ return c.l0 }, function(v){ if (v > 0){ crystal_apply(c.id, c.k, v) } })
-        num_row($C, 'face diag. k',   function(){ return c.ks }, function(v){ crystal_apply(c.id, c.k, c.l0, v, c.kb) })
-        num_row($C, 'body diag. k',   function(){ return c.kb }, function(v){ crystal_apply(c.id, c.k, c.l0, c.ks, v) })
-        var nx = c.nx, ny = c.ny, nz = c.nz                        // staged: applied by « rebuild » only
-        num_row($C, 'atoms x', function(){ return nx }, function(v){ nx = Math.max(2, Math.round(v)) })
-        num_row($C, 'atoms y', function(){ return ny }, function(v){ ny = Math.max(2, Math.round(v)) })
-        num_row($C, 'atoms z', function(){ return nz }, function(v){ nz = Math.max(2, Math.round(v)) })
-        function ctx_button(text){
+        function save(){ if (typeof emit_infos_scene === 'function'){ emit_infos_scene() } }
+        function note($f, txt, color){
+              $f.append($('<div style="margin-top:5px; font-size:10px; text-align:center">').css('color', color || '#888').text(txt))
+        }
+        function ctx_button($f, text){
               var $b = $('<button type="button" style="width:100%; margin-top:6px; cursor:pointer; font-family:inherit; font-size:11px; padding:3px">').text(text)
               $b.on('mousedown mouseup dblclick', function(e){ e.stopPropagation() })
-              $C.append($b)
+              $f.append($b)
               return $b
         }
+        if (typeof springs_ok !== 'undefined' && !springs_ok){        // above the sub-tabs: concerns all of them
+              note($C, 'springs are OFF — the crystal will not hold together', '#c62828')
+        }
+        var $sub = $('<div style="margin-top:4px">'); $C.append($sub)
+        var cp = ctx_tab_bar($sub, [['c_params','Params'], ['c_attr','Attributes'], ['c_dim','Dim']])
+        var $P = cp['c_params'], $A = cp['c_attr'], $D = cp['c_dim']
+
+        // --- Params: live ---
+        num_row($P, 'stiffness',      function(){ return c.k },  function(v){ crystal_apply(c.id, v, c.l0) })
+        num_row($P, 'lattice const.', function(){ return c.l0 }, function(v){ if (v > 0){ crystal_apply(c.id, c.k, v) } })
+        num_row($P, 'face diag. k',   function(){ return c.ks }, function(v){ crystal_apply(c.id, c.k, c.l0, v, c.kb) })
+        num_row($P, 'body diag. k',   function(){ return c.kb }, function(v){ crystal_apply(c.id, c.k, c.l0, c.ks, v) })
         // Clamping the base turns the crystal into a sample on a table: it can then be
         // sheared or compressed from the top without sliding away.
         function base_label(){
               var b = crystal_base_balls(c.id), on = b.length && b.every(function(x){ return x.blocked })
               return on ? 'release the base' : 'anchor the base'
         }
-        var $base = ctx_button(base_label())
+        var $base = ctx_button($P, base_label())
         $base.on('click', function(e){
               e.stopPropagation()
               crystal_toggle_base(c.id)
               $base.text(base_label())
-              if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
+              save()
         })
         // Thermal agitation: random velocities, zero mean.
         var amp = 2
-        num_row($C, 'agitation', function(){ return amp }, function(v){ amp = Math.max(0, v) })
-        ctx_button('heat (add random velocities)').on('click', function(e){ e.stopPropagation(); crystal_heat(c.id, amp) })
-        ctx_button('freeze (stop all atoms)').on('click', function(e){ e.stopPropagation(); crystal_heat(c.id, 0) })
+        num_row($P, 'agitation', function(){ return amp }, function(v){ amp = Math.max(0, v) })
+        ctx_button($P, 'heat (add random velocities)').on('click', function(e){ e.stopPropagation(); crystal_heat(c.id, amp) })
+        ctx_button($P, 'freeze (stop all atoms)').on('click', function(e){ e.stopPropagation(); crystal_heat(c.id, 0) })
 
-        var $btn = ctx_button('rebuild (' + c.id + ')')
+        // --- Attributes: one color and one opacity for the atoms AND their elastics ---
+        var cur = (c.col !== undefined) ? c.col : ((obj.currentHex !== undefined) ? obj.currentHex : color_harmonic_pairs_pale_blue)
+        var $crow = $('<div style="margin:4px 0; display:flex; justify-content:space-between; align-items:center">')
+        $crow.append($('<span>').text('crystal color'))
+        var $cin = $('<input type="color" style="width:80px; height:24px; padding:0; border:1px solid #999; cursor:pointer">')
+              .val('#' + ('000000' + cur.toString(16)).slice(-6))
+        $cin.on('input change', function(){ crystal_set_color(c.id, parseInt($cin.val().slice(1), 16)) })
+        $cin.on('change', save)
+        $cin.on('keydown keypress keyup mousedown mousemove mouseup dblclick', function(e){ e.stopPropagation() })
+        $crow.append($cin); $A.append($crow)
+        num_row($A, 'opacity', function(){ return (c.op !== undefined) ? c.op : 1 },
+                               function(v){ crystal_set_opacity(c.id, v); save() })
+
+        // --- Dim: staged, applied by « rebuild » only ---
+        var nx = c.nx, ny = c.ny, nz = c.nz
+        num_row($D, 'atoms x', function(){ return nx }, function(v){ nx = Math.max(2, Math.round(v)) })
+        num_row($D, 'atoms y', function(){ return ny }, function(v){ ny = Math.max(2, Math.round(v)) })
+        num_row($D, 'atoms z', function(){ return nz }, function(v){ nz = Math.max(2, Math.round(v)) })
+        var $btn = ctx_button($D, 'rebuild (' + c.id + ')')
         $btn.on('click', function(e){
               e.stopPropagation()
               var id = c.id, k = c.k, l0 = c.l0
               hide_ctx()                                          // the clicked atom is about to be removed
               if (typeof INTERSECTED !== 'undefined'){ INTERSECTED = null }
               crystal_rebuild(id, nx, ny, nz, k, l0)
-              if (typeof emit_infos_scene === 'function'){ emit_infos_scene() }
+              save()
         })
-        $C.append($('<div style="color:#888; margin-top:5px; font-size:10px; text-align:center">')
-              .text('rebuilding restores a perfect lattice at rest'))
-        if (typeof springs_ok !== 'undefined' && !springs_ok){
-              $C.append($('<div style="color:#c62828; margin-top:6px; font-size:10px; text-align:center">')
-                    .text('springs are OFF — the crystal will not hold together'))
-        }
+        note($D, 'rebuilding restores a perfect lattice at rest')
   }
   function bubble_ctx_rows($B, obj){
         /*

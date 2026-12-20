@@ -262,11 +262,14 @@ dragging).
     balls up); below them, `friction` and `radius_interact`;
   - **Miscellaneous**: `magnet`, `blocked`, **`trajectory`** (+ *group coloring* if the object
     belongs to a persistent group).
-  - **Crystal** (an atom of a crystal): `stiffness`, `lattice const.` (applied live: change it
-    to put the crystal under tension or compression), `face diag. k`, `body diag. k`, atoms
-    x / y / z + *rebuild*, *anchor the base* (clamps the bottom layer, like a sample on a
-    table), and `agitation` with *heat* (random velocities of zero mean, Maxwell-like) and
-    *freeze* (stops every atom).
+  - **Crystal** (an atom of a crystal), in three sub-tabs:
+    - **Params**: `stiffness`, `lattice const.` (applied live: change it to put the crystal
+      under tension or compression), `face diag. k`, `body diag. k`, *anchor the base* (clamps
+      the bottom layer, like a sample on a table), and `agitation` with *heat* (random
+      velocities of zero mean, Maxwell-like) and *freeze* (stops every atom);
+    - **Attributes**: **`crystal color`** and `opacity`, for the atoms and their elastics
+      alike; saved with the scene and kept by *rebuild*;
+    - **Dim**: atoms x / y / z + *rebuild* (a perfect lattice at rest).
   - **Bubble** (a ball of a bubble's shell), in four sub-tabs:
     - **Shell**: stiffness, bending, mesh level, radius, *rebuild*;
     - **Style**: opacity, **`bubble color`** (balls and elastics of the whole shell; the gas

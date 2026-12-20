@@ -662,7 +662,55 @@ function crystal_rebuild(id, nx, ny, nz, k, l0, ks, kb){
       for (var i=0;i<atoms.length;i++){ c.add(atoms[i].position); zmin = Math.min(zmin, atoms[i].position.z) }
       c.divideScalar(atoms.length); c.z = zmin
       for (var i=0;i<atoms.length;i++){ remove_single_object(atoms[i]) }   // also drops the springs attached
-      return make_crystal_at(c, id, nx, ny, nz, k, l0, ks, kb)
+      var d = make_crystal_at(c, id, nx, ny, nz, k, l0, ks, kb)
+      if (d0.col !== undefined){ crystal_set_color(id, d0.col) }                 // keeps its look
+      if (d0.op !== undefined && d0.op < 1){ crystal_set_opacity(id, d0.op) }
+      return d
+
+}
+
+function crystal_set_color(id, col){
+
+      /*
+      One color for the whole crystal: its atoms and the elastics drawn between them. Kept on
+      the descriptor, saved on every atom, and painted by color_pairs_in_blue -- which every
+      new pair and every scene load go through, so a color set only on the materials would be
+      repainted by the next one (as for the bubbles).
+      */
+
+      var atoms = crystal_balls(id); if (!atoms.length){ return null }
+      atoms[0].crystal.col = col                             // shared descriptor
+      for (var i=0;i<atoms.length;i++){ atoms[i].crystal.col = col }   // in case it is not (yet) shared
+      color_pairs_in_blue()
+      return col
+
+}
+
+function crystal_set_opacity(id, op){
+
+      /*
+      Opacity of the whole crystal, atoms and elastics. Stored on the descriptor because the
+      elastics are not saved as objects: load_chains rebuilds them opaque, then repaints them
+      from this value.
+      */
+
+      op = Math.max(0, Math.min(1, op))
+      var atoms = crystal_balls(id); if (!atoms.length){ return null }
+      for (var i=0;i<atoms.length;i++){ atoms[i].crystal.op = op }
+      function paint(o){
+            if (typeof each_object_material !== 'function'){ return }
+            each_object_material(o, function(mat){
+                  mat.opacity = op
+                  if (op < 1){ mat.transparent = true }
+                  mat.needsUpdate = true
+            })
+      }
+      for (var i=0;i<atoms.length;i++){ paint(atoms[i]) }
+      for (var j in list_paired_harmonic){
+            var p = list_paired_harmonic[j]
+            if (p.crystal_id === id && p[2]){ paint(p[2]) }  // diagonals have no tube
+      }
+      return op
 
 }
 
