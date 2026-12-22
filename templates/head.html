@@ -6,6 +6,8 @@
   <meta http-equiv='pragma' content='no-cache'>
   <!-- Ctrl+Shift+D: loaded first, to catch the page's first messages. -->
   {% if not player %}<script src="/static/debug_panel.js"></script>{% endif %}
+  <!-- Ctrl+Shift+C: the config editor (server settings). -->
+  {% if not player %}<script src="/static/config_panel.js"></script>{% endif %}
   <title> Scene creation </title>
   <link rel="icon" type="image/png" href="/static/img/app_icon.png">
   <meta charset="utf-8">

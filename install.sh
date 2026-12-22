@@ -98,7 +98,18 @@ Set shell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 shell.CurrentDirectory = fso.GetParentFolderName(WScript.ScriptFullName)
 If Not fso.FolderExists("logs") Then fso.CreateFolder("logs")
-shell.Run "cmd /c ""venv\Scripts\python.exe run.py > logs\server.log 2>&1""", 0, False
+' A server already running holds logs\server.log: writing there would fail,
+' silently, before run.py could open the page of the running one.
+logFile = "logs\server.log"
+On Error Resume Next
+Set f = fso.OpenTextFile(logFile, 8, True)
+If Err.Number <> 0 Then
+    logFile = "logs\launch.log"
+Else
+    f.Close
+End If
+On Error GoTo 0
+shell.Run "cmd /c ""venv\Scripts\python.exe run.py > " & logFile & " 2>&1""", 0, False
 EOF
     echo "[launcher] $APP_DIR/launch.vbs"
 fi

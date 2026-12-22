@@ -47,8 +47,10 @@ The `install.sh` script:
 The shortcut starts the server with **no window**. Its messages are in the page
 (**Ctrl+Shift+D**, Terminal tab) and in `logs/server.log`, started afresh at each
 launch. To stop it, use the red button at the top right of the page, or close the
-tabs: it stops by itself 2 minutes after the last one left (`APP_IDLE_SHUTDOWN_SEC`
-in the environment changes the delay, `0` turns it off, as in Docker). `./launch.sh` from a
+tabs: it stops by itself 2 minutes after the last one left. The delay (`0` turns it
+off), opening a page at start and the browser are set in the config editor
+(**Ctrl+Shift+C**), saved in `config.json` (not versioned); the environment variables
+`APP_IDLE_SHUTDOWN_SEC` and `APP_OPEN_BROWSER` win over it, as in Docker. `./launch.sh` from a
 terminal, or `launch.bat`, keeps them in a window, to look into a server that does
 not start.
 
@@ -199,6 +201,7 @@ exits.
 **Ctrl+Z** undo · **Ctrl+Y** (or **Ctrl+Shift+Z**) redo.
 **Ctrl+C** copy · **Ctrl+V** paste (see *Copy / paste* below).
 **Ctrl+Shift+D** debug panel (the server's terminal, the page's console).
+**Ctrl+Shift+C** config editor (the server's settings).
 
 `d` **really removes** what it deletes — the hovered object, or the whole selection area —
 from the scene, from `objects`, from the physics lists, from the springs that referenced it,
