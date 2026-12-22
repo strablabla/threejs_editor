@@ -21,6 +21,10 @@ env/
 # État de travail courant (auto-sauvegardé au runtime, non versionné)
 /static/pos.json
 
+# Réglages du serveur propres à chaque machine (éditeur de config, Ctrl+Shift+C)
+/config.json
+/config.json.tmp
+
 # Sauvegardes de scènes générées au runtime
 /static/old/*
 !/static/old/.gitkeep

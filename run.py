@@ -17,6 +17,7 @@ eventlet.monkey_patch()
 import server_log
 import scene_archive
 import web_export
+import app_config
 server_log.capture()      # first of all: every line, for the debug panel (Ctrl+Shift+D)
 import os, sys, time, json, glob, math
 opd, opb = os.path.dirname, os.path.basename
@@ -61,17 +62,21 @@ except:
 
 # ---------- Stop once the last tab is gone ----------
 # Started from the shortcut the server has no window to close: it would stay on
-# for ever, holding port 5000. It stops APP_IDLE_SHUTDOWN_SEC seconds after the
+# for ever, holding port 5000. It stops idle_shutdown_sec seconds after the
 # last page left (default 120 s, 0 = never, the container's setting). The delay
 # covers a reload; nothing is armed before a first page has connected.
-IDLE_SHUTDOWN_SEC = float(os.environ.get('APP_IDLE_SHUTDOWN_SEC', '120'))
+# The settings come from config.json (config editor, Ctrl+Shift+C), the
+# environment variables first: see app_config.py.
+config_saved = app_config.read_file()                     # what config.json holds
+CONFIG = app_config.effective(config_saved)               # what the server uses
 pages = set()                                             # socket ids on /pos
 idle_countdown = 0                                        # only the last one started may stop
 
 def stop_if_still_idle(countdown):
-    sleep(IDLE_SHUTDOWN_SEC)
-    if countdown == idle_countdown and not pages:
-        print('No page left for {:g} s: stopping the server.'.format(IDLE_SHUTDOWN_SEC))
+    delay = CONFIG['idle_shutdown_sec']
+    sleep(delay)
+    if countdown == idle_countdown and not pages and CONFIG['idle_shutdown_sec'] > 0:
+        print('No page left for {:g} s: stopping the server.'.format(delay))
         os._exit(0)
 
 @socketio.on('connect', namespace='/pos')
@@ -82,7 +87,7 @@ def page_connected():
 def page_disconnected():
     global idle_countdown
     pages.discard(request.sid)
-    if not pages and IDLE_SHUTDOWN_SEC > 0:
+    if not pages and CONFIG['idle_shutdown_sec'] > 0:
         idle_countdown += 1
         socketio.start_background_task(stop_if_still_idle, idle_countdown)
 
@@ -540,6 +545,32 @@ def migrate_reports():
             continue
     return flask.jsonify({'ok': True, 'written': written})
 
+@app.route('/config', methods=['GET', 'POST'])
+def config_settings():
+    '''
+    Server settings, for the config editor (Ctrl+Shift+C). GET gives them; POST
+    checks and saves the keys sent, into config.json. This computer only.
+    The new values apply at once, except the browser ones (next start); a value
+    set by an environment variable is saved but stays overridden.
+    '''
+    global config_saved, CONFIG
+    if request.remote_addr not in server_log.LOCAL_ADDRESSES:
+        return flask.jsonify({'error': 'The settings can only be changed on this computer'}), 403
+    if request.method == 'POST':
+        try:
+            changes = app_config.validate(request.get_json(force=True, silent=True) or {})
+            app_config.save(dict(config_saved, **changes))
+        except ValueError as e:
+            return flask.jsonify({'error': str(e)}), 400
+        except OSError as e:
+            return flask.jsonify({'error': 'config.json not written: {}'.format(e)}), 500
+        config_saved = dict(config_saved, **changes)
+        CONFIG = app_config.effective(config_saved)
+        print('Settings saved in config.json: {}'.format(changes))
+    return flask.jsonify({'saved': config_saved, 'effective': CONFIG,
+                          'defaults': app_config.DEFAULTS,
+                          'overridden': app_config.overridden()})
+
 @app.route('/shutdown', methods=['GET', 'POST'])
 def shutdown():
     '''
@@ -571,12 +602,20 @@ def index():
     #return render_template('test_dropzone.html') #
     #return render_template('first_page.html') #
 
+def chrome_candidates():
+    '''Chrome's names on Linux and macOS, then where Windows installs it.'''
+    names = ['google-chrome', 'google-chrome-stable', 'chromium-browser', 'chromium', 'chrome']
+    for root in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA'):
+        if os.environ.get(root):
+            names.append(os.path.join(os.environ[root], 'Google', 'Chrome', 'Application', 'chrome.exe'))
+    return names
+
 def open_browser(delay=1.5):
     '''Ouvre automatiquement le navigateur (Chrome de préférence) sur l'appli.'''
     sleep(delay)                                          # laisser le serveur démarrer
     url = 'http://localhost:5000'
-    for b in ('google-chrome', 'google-chrome-stable', 'chromium-browser', 'chromium'):
-        path = sh.which(b)
+    for b in () if CONFIG['browser'] == 'default' else chrome_candidates():
+        path = sh.which(b) or (b if os.path.isfile(b) else None)
         if path:
             subprocess.Popen([path, url])
             return
@@ -594,7 +633,7 @@ def already_running():
         return False                                      # nobody there: go on
     if 'Scene creation' in page:
         print('threejs_editor is already running: opening it.')
-        if os.environ.get('APP_OPEN_BROWSER', '1') != '0':
+        if CONFIG['open_browser']:
             open_browser(delay=0)
     else:
         print('Port 5000 is used by another program: threejs_editor cannot start.')
@@ -610,7 +649,7 @@ if __name__ == '__main__':
     host = os.environ.get('APP_HOST', '127.0.0.1')        # socketio.run() default
     if os.environ.get('WERKZEUG_RUN_MAIN') != 'true' and already_running():
         sys.exit(0)
-    if os.environ.get('APP_OPEN_BROWSER', '1') != '0':
+    if CONFIG['open_browser']:
         if os.environ.get('WERKZEUG_RUN_MAIN') != 'true':  # open once only (not on each reload)
             Thread(target=open_browser, daemon=True).start()
     socketio.run(app, host=host, debug=True)
